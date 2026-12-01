@@ -238,14 +238,3 @@ export function renderSettings(root, rerender) {
   draw();
   if (rerender) rerender();
 }
-
-// ---------------- Prüfung (Etappe 2) ----------------
-export function renderPruefung(root) {
-  const allDone = MODULES.every((m) => state.done[m.id]);
-  root.innerHTML = `${topbar('Abschlussprüfung')}<main id="main" class="wrap page" tabindex="-1">
-    <div class="card" style="margin-top:1rem">
-      ${allDone ? '<h2>Die Prüfung kommt mit den letzten Stationen.</h2>' : `<h2>${icon('lock').replace('<svg', '<svg style="width:1.4rem;height:1.4rem;vertical-align:-3px"')} Noch gesperrt</h2>
-        <p>Die Abschlussprüfung öffnet sich, wenn alle 8 Stationen geschafft sind.</p>`}
-      <a class="btn btn-primary" href="#start">${icon('house')} Zur Übersicht</a>
-    </div></main>`;
-}

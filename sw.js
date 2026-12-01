@@ -2,7 +2,7 @@
 // Strategie: sofort aus dem Speicher antworten, im Hintergrund aktualisieren (stale-while-revalidate).
 // Beim nächsten Öffnen ist dann die neue Version da. Keine Daten werden irgendwohin geschickt.
 
-const VERSION = 'hfs-v3';
+const VERSION = 'hfs-v4';
 const SHELL = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const SHELL = [
   './js/views/quiz.js',
   './js/views/scenario.js',
   './js/views/visuals.js',
+  './js/views/exam.js',
   './js/phone/engine.js',
   './js/phone/device.js',
   './js/phone/ui.js',
@@ -38,6 +39,7 @@ const SHELL = [
   './content/m5.js',
   './content/m6.js',
   './content/m8.js',
+  './content/exam.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
