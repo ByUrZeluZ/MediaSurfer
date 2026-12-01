@@ -27,19 +27,22 @@ export function mountScenario(host, sc, { onDone } = {}) {
   host.innerHTML = `
     <div class="sim">
       <div class="sim-panel card"></div>
-      <div class="sim-device"></div>
+      <div class="sim-col"><div class="sim-mini" role="status"></div><div class="sim-device"></div></div>
     </div>`;
   const panel = host.querySelector('.sim-panel');
   const dev = host.querySelector('.sim-device');
+  const mini = host.querySelector('.sim-mini');
 
   function goalsHtml() {
     const show = run.level === 1;
     const total = sc.goals.length;
     const done = run.done.size;
+    const nextG = nextGoal(run);
     const items = sc.goals.filter((g) => !g.ask).map((g) => {
       const ok = run.done.has(g.id);
       if (!show && !ok) return '';
-      return `<li>${icon(ok ? 'checkCircle' : 'target', ok ? 'ok' : 'open')}<span>${esc(ok ? (g.doneLabel || g.label) : g.label)}</span></li>`;
+      const cls = ok ? 'g-done' : (nextG && nextG.id === g.id ? 'g-next' : 'g-later');
+      return `<li class="${cls}">${icon(ok ? 'checkCircle' : 'target', ok ? 'ok' : 'open')}<span>${esc(ok ? (g.doneLabel || g.label) : g.label)}</span></li>`;
     }).join('');
     return `<p class="note" style="margin:0.5rem 0 0"><b>${done} von ${total} erledigt</b></p>
       <div class="progress" aria-hidden="true"><span style="width:${(done / total) * 100}%"></span></div>
@@ -78,13 +81,24 @@ export function mountScenario(host, sc, { onDone } = {}) {
       ${run.finished ? debriefHtml() : `
         ${goalsHtml()}
         ${askHtml()}
-        <p class="note">${esc(lvHelp)}</p>
+        <p class="note lv-help">${esc(lvHelp)}</p>
         <div class="btn-row">
           ${run.level === 2 ? `<button class="btn" data-sim="hint">${icon('help')} Hilfe${run.hintsUsed ? ` (${run.hintsUsed})` : ''}</button>` : ''}
           <button class="btn btn-ghost" data-sim="restart">${icon('refresh')} Neu starten</button>
         </div>
         ${hintText ? `<div class="feedback info sim-hint" role="status">${icon('bulb')}<p>${esc(hintText)}</p></div>` : ''}`}
       <p class="fiction">${FICTION} Nichts, was du hier eingibst, wird gespeichert oder verschickt.</p>`;
+    drawMini();
+  }
+
+  // Auf dem Handy: die aktuelle Aufgabe bleibt direkt über dem Übungshandy sichtbar.
+  function drawMini() {
+    if (run.finished) { mini.innerHTML = `<p class="mini-line">${icon('checkCircle')} <b>Geschafft!</b> Die Auswertung steht oben.</p>`; return; }
+    const g = nextGoal(run);
+    const line = run.level === 1 && g && !g.ask ? g.label : sc.task;
+    mini.innerHTML = `<div class="mini-top"><span class="mini-count">${run.done.size}/${sc.goals.length}</span><span class="mini-text">${esc(line)}</span>
+        ${run.level === 2 ? `<button class="btn" data-sim="hint" aria-label="Hilfe">${icon('help')}</button>` : ''}</div>
+      ${hintText ? `<p class="mini-hint">${icon('bulb')} ${esc(hintText)}</p>` : ''}`;
   }
 
   function trapHtml(t) {
@@ -142,7 +156,7 @@ export function mountScenario(host, sc, { onDone } = {}) {
     highlight: () => highlightPath(run),
   });
 
-  panel.addEventListener('click', (e) => {
+  host.querySelector('.sim').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.sim === 'hint') {

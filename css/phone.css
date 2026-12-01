@@ -4,7 +4,8 @@
 @media (min-width: 900px) {
   .sim { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: start; }
   .sim-panel { order: 1; position: sticky; top: 4.5rem; }
-  .sim-device { order: 2; }
+  .sim-col { order: 2; }
+  .sim-mini { display: none; }
 }
 .sim-panel .task { font-weight: 700; font-size: 1.05rem; }
 .sim-story { color: var(--muted); }
@@ -21,7 +22,7 @@
 .phone-wrap { position: relative; width: 100%; max-width: 24rem; margin: 0 auto; padding-top: 0.9rem; }
 .phone-label {
   position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 5;
-  background: var(--blue); color: var(--on-blue);
+  background: var(--primary); color: var(--on-primary);
   font-family: var(--font-head); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase;
   padding: 0.15rem 0.9rem; border-radius: 99px; white-space: nowrap;
 }
@@ -37,7 +38,7 @@
   --p-red: #c8261b;
   --p-green: #11734f;
   position: relative;
-  border: 0.7rem solid var(--blue);
+  border: 0.7rem solid var(--primary);
   border-radius: 2.2rem;
   background: #11161d;
   height: min(44rem, max(31rem, calc(100svh - 8rem)));
@@ -50,7 +51,7 @@
   -webkit-user-select: none;
 }
 .phone-bumps { position: absolute; right: -0.95rem; top: 6rem; display: grid; gap: 0.5rem; z-index: 4; }
-.phone-bumps span { display: block; width: 0.3rem; height: 2.2rem; background: var(--blue); border-radius: 0 0.3rem 0.3rem 0; }
+.phone-bumps span { display: block; width: 0.3rem; height: 2.2rem; background: var(--primary); border-radius: 0 0.3rem 0.3rem 0; }
 .phone-bumps span:last-child { height: 3rem; margin-top: 1rem; }
 .screen {
   position: absolute; inset: 0;
@@ -445,10 +446,38 @@
 /* Ersatz-Bedienung unter dem Handy */
 .alts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 0.75rem; }
 .alts .btn { font-size: 0.85rem; min-height: 3rem; padding: 0.4rem 0.8rem; }
-.alts .btn[aria-pressed="true"] { background: var(--blue); color: var(--on-blue); }
+.alts .btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .alts-ttl { width: 100%; text-align: center; font-size: 0.8rem; color: var(--muted); }
 .atile { border-radius: 0.7rem; display: grid; place-items: center; color: #fff; flex: none; }
 .atile svg { width: 55%; height: 55%; }
 .li > svg { width: 1.1rem; height: 1.1rem; flex: none; color: var(--p-muted); }
 @media (max-width: 440px) { .phone-bumps { display: none; } }
 .sb.dark { background: #1a2433; }
+
+@media (max-width: 899px) {
+  .phone-wrap { max-width: 26rem; }
+  .phone { border-width: 0.45rem; border-radius: 1.8rem; height: clamp(24rem, calc(100svh - 14.5rem), 44rem); }
+  .screen { border-radius: 1.35rem; }
+  .trap { border-radius: 1.8rem; }
+  .alts { gap: 0.35rem; margin-top: 0.5rem; }
+  .alts .btn { font-size: 0.78rem; min-height: 2.9rem; padding: 0.3rem 0.6rem; }
+  .alts-ttl { font-size: 0.72rem; }
+}
+
+@media (max-width: 899px) {
+  .sim-panel .sim-goals, .sim-panel .btn-row, .sim-panel .sim-hint, .sim-panel .sim-ask + .lv-help { display: none; }
+  .sim-panel .progress, .sim-panel .note b { display: none; }
+  .sim-mini {
+    position: sticky; top: 5.35rem; z-index: 15; margin-bottom: 0.5rem;
+    background: var(--amber-soft); color: var(--text); border: 2px solid var(--amber);
+    border-radius: 0.8rem; padding: 0.45rem 0.5rem 0.45rem 0.6rem; box-shadow: var(--shadow);
+  }
+  .mini-top { display: flex; align-items: center; gap: 0.5rem; }
+  .mini-count { flex: none; font-weight: 700; font-size: 0.8rem; background: var(--bg); border-radius: 99px; padding: 0.1rem 0.45rem; }
+  .mini-text { flex: 1; font-weight: 700; font-size: 0.92rem; line-height: 1.3; }
+  .sim-mini .btn { min-height: 2.75rem; min-width: 2.75rem; padding: 0.2rem; flex: none; }
+  .mini-hint { margin: 0.35rem 0 0; font-size: 0.85rem; }
+  .mini-hint svg, .mini-line svg { width: 1rem; height: 1rem; vertical-align: -2px; }
+  .mini-line { margin: 0; font-size: 0.9rem; }
+  .sim-panel .step-kicker { display: none; }
+}

@@ -46,9 +46,9 @@ const V = {
     <div class="lex">${LEXICON.map(([ic, n, d], i) => `<button class="lex-card" data-lex="${i}" aria-expanded="false" aria-label="Symbol ${i + 1}">
       <span class="sym">${icon(ic)}</span><span class="lbl" data-name="${esc(n)}" data-desc="${esc(d)}">antippen</span></button>`).join('')}</div>`,
   indicators: () => `<div class="stack">
-      <div class="demo-row"><span class="spinner" style="border-color:var(--surface-2);border-top-color:var(--blue);width:2rem;height:2rem;margin:0"></span><span><b>Ladekreis:</b> warten, nicht nochmal tippen.</span></div>
+      <div class="demo-row"><span class="spinner" style="border-color:var(--surface-2);border-top-color:var(--primary);width:2rem;height:2rem;margin:0"></span><span><b>Ladekreis:</b> warten, nicht nochmal tippen.</span></div>
       <div class="demo-row"><span style="position:relative;display:inline-block">${icon('chat').replace('<svg', '<svg style="width:2rem;height:2rem"')}<span class="badge-n" style="position:absolute;top:-6px;right:-10px;background:#d93025">3</span></span><span><b>Rote Zahl:</b> 3 neue Nachrichten.</span></div>
-      <div class="demo-row"><button class="sw" role="switch" aria-checked="false" data-demo="switch" aria-label="Beispiel-Schalter" style="--p-accent:var(--blue)"></button><span data-demo-label="switch"><b>Schalter:</b> grau und links = <b>aus</b>. Tipp ihn an!</span></div>
+      <div class="demo-row"><button class="sw" role="switch" aria-checked="false" data-demo="switch" aria-label="Beispiel-Schalter" style="--p-accent:var(--primary)"></button><span data-demo-label="switch"><b>Schalter:</b> grau und links = <b>aus</b>. Tipp ihn an!</span></div>
       <div class="demo-row" style="flex-wrap:wrap"><input data-demo="req" aria-label="Pflichtfeld Name" placeholder="Name *" style="min-height:3rem;border:2px solid var(--border);border-radius:.6rem;padding:0 .7rem;background:var(--bg)">
         <button class="btn" data-demo="reqbtn" disabled>Absenden</button><span class="note">Grauer Knopf: Es fehlt noch etwas. Schreib einen Namen!</span></div>
       <div class="demo-row"><button class="btn" data-demo="del">${icon('trash')} Foto löschen</button><span data-demo-label="undo" class="note"></span></div>
