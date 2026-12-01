@@ -144,7 +144,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .progress > span { display: block; height: 100%; background: var(--blue); border-radius: 99px; transition: width 0.3s; }
 .progress-label { font-size: 0.85rem; color: var(--muted); margin: 0.35rem 0 0.5rem; }
 
-.grid-home { display: grid; gap: 1.25rem; margin-top: 1.25rem; }
+.grid-home { display: grid; gap: 1.25rem; margin-top: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+.grid-home > * { min-width: 0; }
 @media (min-width: 900px) {
   .grid-home { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
 }
@@ -442,3 +443,5 @@ a.station-link:hover { border-color: var(--blue); }
 .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; justify-content: center; }
 .flow span.box { background: var(--bg); border: 2px solid var(--blue); border-radius: 0.6rem; padding: 0.4rem 0.6rem; font-weight: 700; }
 .flow span.arr { color: var(--muted); font-weight: 700; }
+.how div { min-width: 0; hyphens: auto; overflow-wrap: break-word; }
+h1, h2, h3, .station-title, .stat, .opt { hyphens: auto; overflow-wrap: break-word; }
