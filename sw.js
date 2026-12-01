@@ -35,6 +35,7 @@ const SHELL = [
   './content/m3.js',
   './content/m4.js',
   './content/m5.js',
+  './content/m6.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
