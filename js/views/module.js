@@ -21,13 +21,14 @@ const KICK = {
 
 export function renderModule(root, mod) {
   const data = mod.data;
+  // Stand innerhalb der Station merken: Nach Neuladen geht es an derselben Stelle weiter.
+  const saved = state.pos && state.pos[mod.id] ? state.pos[mod.id] : null;
   const seq = [{ t: 'intro' }];
 
   // Aufwärmen ab Modul 2: 2 Fragen aus früheren Modulen, niedrige Fächer bevorzugt
   const earlier = MODULES.filter((m) => m.ready && m.n < mod.n).flatMap((m) => m.data.steps.filter((s) => s.type === 'q').map((s) => s.id));
-  if (earlier.length) {
-    for (const id of pickWarmup(state.cards, earlier, 2)) seq.push({ t: 'q', q: QUESTIONS[id].q, warm: true });
-  }
+  const warmIds = saved ? (saved.warm || []).filter((id) => QUESTIONS[id]) : (earlier.length ? pickWarmup(state.cards, earlier, 2) : []);
+  for (const id of warmIds) seq.push({ t: 'q', q: QUESTIONS[id].q, warm: true });
   for (const s of data.steps) {
     if (s.type === 'q') seq.push({ t: 'q', q: s });
     else seq.push({ t: s.type, s });
@@ -43,6 +44,22 @@ export function renderModule(root, mod) {
     scen: {},           // Szenario-ID → Sterne
     firstTry: { right: 0, total: 0 },
   };
+  if (saved) {
+    run.answers = saved.answers || {};
+    run.scen = saved.scen || {};
+    run.firstTry = saved.firstTry || { right: 0, total: 0 };
+    run.retryAdded = !!saved.retryAdded;
+    run.wrong = (saved.wrong || []).map((id) => QUESTIONS[id] && QUESTIONS[id].q).filter(Boolean);
+    if (run.retryAdded && run.wrong.length) seq.splice(seq.length - 1, 0, ...run.wrong.map((q) => ({ t: 'q', q, retry: true })));
+    run.i = Math.max(0, Math.min(saved.i || 0, seq.length - 1));
+  }
+
+  function persist() {
+    state.pos = state.pos && typeof state.pos === 'object' ? state.pos : {};
+    if (seq[run.i].t === 'summary') delete state.pos[mod.id];
+    else state.pos[mod.id] = { i: run.i, warm: warmIds, answers: run.answers, wrong: run.wrong.map((q) => q.id), retryAdded: run.retryAdded, scen: run.scen, firstTry: run.firstTry };
+    save();
+  }
   let scenarioHandle = null;
 
   root.innerHTML = `
@@ -88,6 +105,7 @@ export function renderModule(root, mod) {
     nextBtn.setAttribute('aria-disabled', String(!ready));
     hint.textContent = ready ? '' : waitText(step);
     prevBtn.hidden = run.i === 0 || step.t === 'summary';
+    root.querySelector('.bottombar').classList.toggle('is-scenario', step.t === 'scenario');
     if (step.t === 'summary') {
       nextBtn.innerHTML = `${icon('house')} Zur Übersicht`;
     } else {
@@ -149,6 +167,7 @@ export function renderModule(root, mod) {
           state.scen[id] = { best: Math.max(stars, prev ? prev.best : 0), hints };
           save();
           updateBar();
+          persist();
         },
       });
       if (run.scen[step.s.sc.id] === undefined) {
@@ -159,6 +178,7 @@ export function renderModule(root, mod) {
       }
     }
     updateBar();
+    persist();
     main.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }
@@ -214,6 +234,7 @@ export function renderModule(root, mod) {
     main.querySelector('.qwrap').innerHTML = questionHtml(step.q, res, run.sorts[run.i]);
     announce(res.correct ? 'Richtig.' : 'Nicht ganz. Die Erklärung steht unter den Antworten.');
     updateBar();
+    persist();
     const fb = main.querySelector('.feedback');
     if (fb) fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
