@@ -468,7 +468,7 @@
   .sim-panel .sim-goals, .sim-panel .btn-row, .sim-panel .sim-hint, .sim-panel .sim-ask + .lv-help { display: none; }
   .sim-panel .progress, .sim-panel .note b { display: none; }
   .sim-mini {
-    position: sticky; top: 5.35rem; z-index: 15; margin-bottom: 0.5rem;
+    position: relative; z-index: 15; margin-bottom: 0.5rem;
     background: var(--amber-soft); color: var(--text); border: 2px solid var(--amber);
     border-radius: 0.8rem; padding: 0.45rem 0.5rem 0.45rem 0.6rem; box-shadow: var(--shadow);
   }
@@ -480,4 +480,15 @@
   .mini-hint svg, .mini-line svg { width: 1rem; height: 1rem; vertical-align: -2px; }
   .mini-line { margin: 0; font-size: 0.9rem; }
   .sim-panel .step-kicker { display: none; }
+}
+
+/* Anruf: Antwortknöpfe dürfen den Gesprächstext nicht verdrängen */
+.call-talk { min-height: 6rem; }
+.call-opts { max-height: 45%; overflow-y: auto; }
+@media (max-width: 899px) {
+  .call-top { padding: 0.7rem 1rem 0.3rem; }
+  .call-top .avatar { width: 2.8rem; height: 2.8rem; margin-bottom: 0.3rem; }
+  .call-top b { font-size: 1.1rem; }
+  .call-actions { padding: 0.4rem 0 0.6rem; }
+  .call-opts .reply-opt { padding: 0.4rem 0.7rem; font-size: 0.82rem; }
 }

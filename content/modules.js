@@ -1,10 +1,11 @@
-// Übersicht aller 8 Stationen. Stationen ohne Inhalt (ready: false) folgen in Etappe 2.
+// Übersicht aller 8 Stationen.
 import m1 from './m1.js';
 import m2 from './m2.js';
 import m3 from './m3.js';
 import m4 from './m4.js';
 import m5 from './m5.js';
 import m6 from './m6.js';
+import m7 from './m7.js';
 import m8 from './m8.js';
 
 export const MODULES = [
@@ -14,7 +15,7 @@ export const MODULES = [
   { id: 'm4', n: 4, title: 'Passwörter und Konten', icon: 'lock', ready: true, data: m4 },
   { id: 'm5', n: 5, title: 'Phishing und Betrug', icon: 'warn', ready: true, data: m5 },
   { id: 'm6', n: 6, title: 'Einkaufen und Banking', icon: 'bank', ready: true, data: m6 },
-  { id: 'm7', n: 7, title: 'Fake News und KI', icon: 'eye', ready: false },
+  { id: 'm7', n: 7, title: 'Fake News und KI', icon: 'eye', ready: true, data: m7 },
   { id: 'm8', n: 8, title: 'Notfallplan', icon: 'lifebuoy', ready: true, data: m8 },
 ];
 

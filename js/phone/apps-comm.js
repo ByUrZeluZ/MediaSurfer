@@ -330,7 +330,10 @@ const chat = {
       P.emit('choose', `opt:${opt.id}`);
       const next = c.dnode && c.dialog.nodes[c.dnode];
       if (next && next.msgs) {
-        for (const t of next.msgs) c.msgs.push({ id: newId('m'), me: false, text: t, time: nowTime() });
+        // In Gruppen: Absendername aus dem Dialog (who) oder vom letzten fremden Absender übernehmen
+        const lastWho = [...c.msgs].reverse().find((m) => !m.me && m.who);
+        const who = next.who || (c.group ? (c.dialog.who || (lastWho && lastWho.who)) : undefined);
+        for (const t of next.msgs) c.msgs.push({ id: newId('m'), me: false, who, text: t, time: nowTime() });
       }
       if (!next) c.dialog = null;
     },
