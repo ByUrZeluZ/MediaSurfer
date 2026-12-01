@@ -1,6 +1,7 @@
 // Medien- und Web-Apps: E-Mail, Browser mit erfundenen Websites, Galerie, Notizen.
 // Wichtig: Gefälschte Formulare verarbeiten keine Eingaben (Felder deaktiviert, nichts wird gespeichert, kein Netzwerk).
 import { icon, esc, ib, abar, backBtn, scroll, avatar } from './ui.js';
+import { PAGE_TYPES, PAGE_ACTIONS } from './pages.js';
 
 const nowTime = () => {
   const d = new Date();
@@ -279,6 +280,10 @@ const browser = {
     } else if (pg.type === 'praxis') body = pagePraxis(P);
     else if (pg.type === 'fake') body = pageFake(P, pg);
     else if (pg.type === 'compare') body = pageCompare(P);
+    else if (pg.type === 'apk') body = `<div class="web"><h3>Sparbank Sicherheit</h3><p>Laden Sie jetzt die neue Sicherheits-App herunter, um Ihr Konto zu schützen.</p>
+      <p><button class="pbtn" data-t="apk:download" data-do="browser.apk">${esc(pg.name || 'App')} herunterladen</button></p>
+      <p style="font-size:.75rem;color:var(--p-muted)">Übungsseite: Hier wird nichts heruntergeladen.</p></div>`;
+    else if (PAGE_TYPES[pg.type]) body = PAGE_TYPES[pg.type](P, pg, url);
     else body = `<div class="web">${pg.html || ''}</div>`;
     return `${bar}${scroll(body)}`;
   },
@@ -303,6 +308,25 @@ const browser = {
       c.found[id] = true;
     },
     same(P) { P.snack('Das sieht auf beiden Seiten gleich aus.'); },
+    apk(P) {
+      P.dialog({
+        title: 'Installation blockiert',
+        text: 'Aus Sicherheitsgründen darf dein Telefon keine unbekannten Apps aus dieser Quelle installieren.',
+        buttons: [{ label: 'Abbrechen', t: 'apk:cancel', do: 'browser.apkCancel' }, { label: 'Einstellungen', t: 'apk:settings', do: 'browser.apkSettings' }],
+      });
+    },
+    apkCancel(P) { P.closeOv(); P.emit('cancel', 'apk'); },
+    apkSettings(P) {
+      P.dialog({
+        title: 'Unbekannte Apps installieren',
+        html: `<div class="li" style="cursor:default;padding:.4rem 0;border:0"><span class="li-main"><span class="li-title">Dieser Quelle vertrauen</span><span class="li-sub">Browser</span></span>
+          <button class="sw" role="switch" aria-checked="false" aria-label="Dieser Quelle vertrauen" data-t="unknown-sources" data-do="browser.trust"></button></div>
+          <p>Apps aus unbekannten Quellen können dein Handy und deine Daten gefährden.</p>`,
+        buttons: [{ label: 'Zurück', t: 'apk:back', do: 'browser.apkCancel' }],
+      });
+    },
+    trust(P) { P.closeOv(); P.emit('toggle', 'unknown-sources', true); },
+    ...PAGE_ACTIONS,
   },
 };
 

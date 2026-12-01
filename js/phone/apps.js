@@ -3,6 +3,7 @@
 import { icon, esc, ib, abar, backBtn, sw, scroll } from './ui.js';
 import { COMM } from './apps-comm.js';
 import { MEDIA } from './apps-media.js';
+import { MORE, storeApp, bindRegistry } from './apps-more.js';
 
 export function appTile(a) {
   return `<span class="tile" style="background:${a.color}">${icon(a.icon)}</span>`;
@@ -168,6 +169,29 @@ const settings = {
           ${Object.keys(perms).length ? Object.keys(perms).map((k) => `<div class="li" style="cursor:default"><span class="li-main"><span class="li-title">${esc(k)}</span><span class="li-sub">${perms[k] ? 'Zugelassen' : 'Nicht zugelassen'}</span></span>
             ${sw(perms[k], k, `perm:${a.id}:${k}`, 'settings.togglePerm', `${a.id}|${k}`)}</div>`).join('') : '<p class="empty">Diese App hat keine Berechtigungen angefragt.</p>'}`)}`;
     }
+    if (s.view === 'security') {
+      const lockName = w.lock === 'PIN' ? 'PIN' : 'Wischen';
+      return `${abar(`${backBtn()}<span class="ttl">Sicherheit</span>`)}
+        ${scroll(`<button class="li" data-t="set:lock" data-do="settings.go" data-arg="lock"><span class="li-ico">${icon('lock')}</span><span class="li-main"><span class="li-title">Bildschirmsperre</span><span class="li-sub">${lockName}</span></span>${icon('chevronRight')}</button>
+          <button class="li" data-t="set:finger"><span class="li-ico">${icon('hand')}</span><span class="li-main"><span class="li-title">Fingerabdruck</span><span class="li-sub">Erst eine Bildschirmsperre einrichten</span></span></button>
+          <button class="li" data-t="set:find"><span class="li-ico">${icon('location')}</span><span class="li-main"><span class="li-title">Gerät finden</span><span class="li-sub">An</span></span></button>
+          <button class="li" data-t="set:security-update"><span class="li-ico">${icon('shield')}</span><span class="li-main"><span class="li-title">Sicherheitsupdate</span><span class="li-sub">Aktuell</span></span></button>`)}`;
+    }
+    if (s.view === 'lock') {
+      return `${abar(`${backBtn()}<span class="ttl">Bildschirmsperre</span>`)}
+        ${scroll(`${[['none', 'Keine', 'Nicht sicher'], ['swipe', 'Wischen', 'Nicht sicher'], ['pattern', 'Muster', 'Mittlere Sicherheit'], ['pin', 'PIN', 'Mittlere bis hohe Sicherheit'], ['pw', 'Passwort', 'Hohe Sicherheit']].map(([k, l, sub]) =>
+          `<button class="li" data-t="set:lock:${k}" data-do="settings.lockPick" data-arg="${k}"><span class="li-main"><span class="li-title">${l}</span><span class="li-sub">${sub}</span></span></button>`).join('')}`)}`;
+    }
+    if (s.view === 'pin') {
+      const confirm = s.step === 2;
+      return `${abar(`${backBtn()}<span class="ttl">PIN festlegen</span>`)}
+        ${scroll(`<div class="web" style="text-align:center">
+          <p style="margin-top:1rem">${confirm ? 'PIN noch einmal eingeben' : 'PIN festlegen – mindestens 4 Ziffern, besser 6'}</p>
+          <input id="pi-pin${confirm ? '2' : ''}" data-bind="${confirm ? 'pinConfirm' : 'pinDraft'}" inputmode="numeric" type="password" autocomplete="off" aria-label="${confirm ? 'PIN wiederholen' : 'Neue PIN'}"
+            style="font-size:1.6rem;letter-spacing:.4rem;text-align:center;width:12rem;min-height:3.2rem;border:0;border-bottom:2px solid #1f6fc0;outline:none" value="${esc(confirm ? (w.pinConfirm || '') : (w.pinDraft || ''))}" data-enter="settings.pinNext">
+          ${w.pinErr ? `<p class="err" role="alert" style="color:var(--p-red);font-size:.85rem;margin-top:.6rem">${esc(w.pinErr)}</p>` : ''}
+          <div style="margin-top:1.2rem"><button class="pbtn" data-t="set:pin:next" data-do="settings.pinNext">${confirm ? 'Bestätigen' : 'Weiter'}</button></div></div>`)}`;
+    }
     if (s.view === 'notifs') {
       const all = w.allNotif !== false;
       return `${abar(`${backBtn()}<span class="ttl">Benachrichtigungen</span>`)}
@@ -212,6 +236,32 @@ const settings = {
       a.perms[k] = !a.perms[k];
       P.emit('toggle', `perm:${id}:${k}`, a.perms[k]);
     },
+    lockPick(P, k) {
+      if (k !== 'pin') { P.snack(k === 'none' || k === 'swipe' ? 'Das ist nicht sicher. Wähle lieber eine PIN.' : 'Für diese Übung bitte „PIN“ wählen.'); return; }
+      P.w.pinDraft = ''; P.w.pinConfirm = ''; P.w.pinErr = '';
+      P.push('pin', { step: 1 });
+    },
+    pinNext(P) {
+      const w = P.w;
+      const s = P.scr;
+      if (s.step !== 2) {
+        const v = String(w.pinDraft || '').trim();
+        const weak = /^(\d)\1+$/.test(v) || '0123456789'.includes(v) || '9876543210'.includes(v) || /^(19|20)\d\d$/.test(v) || ['123456', '654321', '121212', '112233'].includes(v);
+        if (!/^\d{4,}$/.test(v)) { w.pinErr = 'Bitte nur Ziffern eingeben, mindestens 4.'; return; }
+        if (weak) { w.pinErr = 'Diese PIN ist zu leicht zu erraten. Nimm keine Reihen wie 123456, keine gleichen Ziffern und kein Geburtsjahr.'; P.emit('pin-weak', 'lock', v.length); w.pinDraft = ''; return; }
+        w.pinErr = '';
+        s.step = 2;
+        return;
+      }
+      if (String(w.pinConfirm || '') !== String(w.pinDraft || '')) { w.pinErr = 'Die beiden PINs sind nicht gleich. Versuch es noch einmal.'; w.pinConfirm = ''; return; }
+      const len = String(w.pinDraft).length;
+      w.lock = 'PIN';
+      w.pinErr = '';
+      w.pinDraft = ''; w.pinConfirm = '';
+      P.pop(); P.pop();
+      P.emit('setpin', 'lock', len);
+      P.snack('Bildschirmsperre: PIN ist eingerichtet');
+    },
     moreApp(P) {
       P.menu([{ label: 'Für alle Nutzer deinstallieren' }, { label: 'Hilfe' }]);
     },
@@ -223,17 +273,6 @@ function appTileById(a, big) {
   const size = big ? '3.6rem' : '2.3rem';
   return `<span class="atile" aria-hidden="true" style="width:${size};height:${size};background:${a.color || app.color || '#777'};${big ? 'margin:0 auto;' : ''}">${icon(a.icon || app.icon || 'gem')}</span>`;
 }
-
-// ---------------- Spiel (für Werbe- und Benachrichtigungs-Szenarien) ----------------
-const juwelen = {
-  name: 'Juwelen-Mania', icon: 'gem', color: '#9b3fc9',
-  render() {
-    return `<div class="weather" style="background:linear-gradient(180deg,#5b2a86,#9b3fc9)"><div>
-      <div style="width:4rem;height:4rem;margin:0 auto">${icon('gem')}</div><div class="big" style="font-size:1.6rem">Juwelen-Mania</div>
-      <div>Level 12 · 3 Leben</div></div></div>`;
-  },
-  badge: (P) => (P.w.badges && P.w.badges.juwelen) || 0,
-};
 
 // ---------------- Energie-App mit unübersichtlicher Oberfläche ----------------
 const energie = {
@@ -306,32 +345,10 @@ const energie = {
   },
 };
 
-// ---------------- Bank (für Freigabe-Meldungen) ----------------
-const bank = {
-  name: 'Sparbank', icon: 'bank', color: '#23507a',
-  render(P) {
-    return `${abar('<span class="ttl">Sparbank Musterstadt</span>')}${scroll(`<div class="web">
-      <p style="color:var(--p-muted);font-size:.8rem">Girokonto (Beispiel)</p><h3>2.814,50 €</h3>
-      ${(P.w.bankLog || []).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`)}`;
-  },
-  A: {
-    reject(P) {
-      P.ps.push = null;
-      P.snack('Freigabe abgelehnt');
-    },
-    approve(P) {
-      P.ps.push = null;
-      (P.w.bankLog = P.w.bankLog || []).push('Überweisung 2.400,00 € an K. Bauer – freigegeben');
-    },
-  },
-};
+export const APPS = { home, weather, settings, energie, ...COMM, ...MEDIA, ...MORE };
+bindRegistry(APPS);
 
-// ---------------- App-Laden (Platzhalter bis Etappe 2) ----------------
-const store = {
-  name: 'App-Laden', icon: 'store', color: '#d9533c',
-  render() {
-    return `${abar('<span class="ttl">App-Laden</span>')}${scroll('<p class="empty">Der App-Laden kommt in einer späteren Station.</p>')}`;
-  },
-};
-
-export const APPS = { home, weather, settings, juwelen, energie, bank, store, ...COMM, ...MEDIA };
+/** Vor dem Start: Apps aus dem App-Laden, die schon installiert sind, anmelden. */
+export function prepareWorld(P) {
+  for (const a of P.w.storeApps || []) if (a.installed && !APPS[a.app || a.id]) storeApp(a);
+}

@@ -104,6 +104,31 @@ const chat = {
       return `${abar(`${backBtn()}<span class="ttl">Foto auswählen</span>`, 'colored')}
         ${scroll(`<div class="gal">${(w.gallery || []).map((g) => `<button class="pic-${esc(g.scene)}" data-t="chatpick:${g.id}" data-do="chat.sendPhoto" data-arg="${g.id}" aria-label="${esc(g.title)}"></button>`).join('')}</div>`)}`;
     }
+    if (s.view === 'csettings') {
+      return `${abar(`${backBtn()}<span class="ttl">Einstellungen</span>`, 'colored')}
+        ${scroll([['account', 'Konto', 'Sicherheitshinweise, Nummer ändern', 'person'], ['privacy', 'Datenschutz', 'Blockierte Kontakte, Lesebestätigungen', 'lock'], ['chats', 'Chats', 'Hintergrund, Verlauf', 'chat'], ['notif', 'Benachrichtigungen', 'Töne', 'bell'], ['help', 'Hilfe', 'Hilfebereich', 'help']]
+          .map(([k, l, sub, ic]) => `<button class="li" data-t="chat:set:${k}" data-do="chat.setGo" data-arg="${k}"><span class="li-ico" style="color:var(--p-chat)">${icon(ic)}</span><span class="li-main"><span class="li-title">${l}</span><span class="li-sub">${sub}</span></span></button>`).join(''))}`;
+    }
+    if (s.view === 'caccount') {
+      return `${abar(`${backBtn()}<span class="ttl">Konto</span>`, 'colored')}
+        ${scroll(['Sicherheitshinweise', 'Verifizierung in zwei Schritten', 'Nummer ändern', 'Kontoinformationen anfordern', 'Konto löschen']
+          .map((l) => `<button class="li" data-t="chat:acc:${l === 'Verifizierung in zwei Schritten' ? '2fa' : l}" data-do="chat.accGo" data-arg="${l}"><span class="li-main"><span class="li-title" style="font-weight:400">${l}</span></span></button>`).join(''))}`;
+    }
+    if (s.view === 'c2fa') {
+      const on = w.chat2fa;
+      const stepPin = s.step === 1;
+      return `${abar(`${backBtn()}<span class="ttl">Verifizierung in zwei Schritten</span>`, 'colored')}
+        ${scroll(`<div class="web" style="text-align:center">
+          <div style="width:4rem;height:4rem;margin:1rem auto;color:var(--p-chat)">${icon('shield')}</div>
+          ${on ? '<p><b>Eingeschaltet.</b> Wer deinen Chat auf einem neuen Handy einrichten will, braucht jetzt zusätzlich deine PIN.</p>'
+            : stepPin ? `<p>Lege eine 6-stellige PIN fest. Du wirst ab und zu danach gefragt.</p>
+              <input id="pi-chatpin" data-bind="chatPin" inputmode="numeric" type="password" maxlength="6" autocomplete="off" aria-label="Neue Chat-PIN" style="font-size:1.5rem;letter-spacing:.4rem;text-align:center;width:11rem;min-height:3rem;border:0;border-bottom:2px solid var(--p-chat);outline:none" value="${esc(w.chatPin || '')}">
+              ${w.chatPinErr ? `<p style="color:var(--p-red);font-size:.85rem">${esc(w.chatPinErr)}</p>` : ''}
+              <div style="margin-top:1rem"><button class="pbtn" style="background:var(--p-chat)" data-t="chat:2fa:save" data-do="chat.save2fa">Weiter</button></div>`
+            : `<p>Für zusätzliche Sicherheit: Schalte die Verifizierung in zwei Schritten ein. Dann kann niemand deinen Chat übernehmen, auch wenn er deinen SMS-Code hat.</p>
+              <button class="pbtn" style="background:var(--p-chat)" data-t="chat:2fa:on" data-do="chat.start2fa">Einschalten</button>`}
+        </div>`)}`;
+    }
     // Chat-Liste
     return `${abar(`<span class="ttl" style="color:#fff">Chat</span>${ib('camera', 'Kamera', 'chat:cam', 'chat.camera')}${ib('search', 'Suchen', 'chat:search', 'chat.noop')}${ib('more', 'Weitere Optionen', 'chat:listmore', 'chat.listMore')}`, 'colored')}
       ${scroll((w.chats || []).map((c) => {
@@ -240,7 +265,20 @@ const chat = {
       P.menu(items);
     },
     listMore(P) {
-      P.menu([{ label: 'Neue Gruppe', do: 'chat.copy' }, { label: 'Einstellungen', t: 'chat:settings', do: 'chat.copy' }]);
+      P.menu([{ label: 'Neue Gruppe', do: 'chat.copy' }, { label: 'Einstellungen', t: 'chat:settings', do: 'chat.settings' }]);
+    },
+    settings(P) { P.closeOv(); P.push('csettings'); },
+    setGo(P, k) { if (k === 'account') P.push('caccount'); else P.snack('Im Übungshandy nicht nötig'); },
+    accGo(P, l) { if (l === 'Verifizierung in zwei Schritten') P.push('c2fa', { step: 0 }); else P.snack('Im Übungshandy nicht nötig'); },
+    start2fa(P) { P.w.chatPin = ''; P.w.chatPinErr = ''; P.scr.step = 1; },
+    save2fa(P) {
+      const v = String(P.w.chatPin || '');
+      if (!/^\d{6}$/.test(v)) { P.w.chatPinErr = 'Die PIN muss genau 6 Ziffern haben.'; return; }
+      P.w.chat2fa = true;
+      P.w.chatPin = '';
+      P.scr.step = 0;
+      P.emit('enable', 'chat:2fa');
+      P.snack('Verifizierung in zwei Schritten ist eingeschaltet');
     },
     blockAsk(P, id) {
       const c = chatById(P, id);

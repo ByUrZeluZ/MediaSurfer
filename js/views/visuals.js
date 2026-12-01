@@ -84,6 +84,29 @@ const V = {
         <li><b>Lupe</b> benutzen und das Wort eintippen.</li>
         <li><b>Große bunte Knöpfe</b> sind oft Werbung, nicht das Gesuchte.</li>
       </ol></div>`,
+  storecheck: () => `<table class="mini-table"><thead><tr><th>App</th><th>Anbieter</th><th>Downloads</th><th></th></tr></thead><tbody>
+      <tr><td>Sparbank Musterstadt</td><td><b>Sparbank Musterstadt eG</b></td><td>1 Mio.+</td><td style="color:var(--green)">${icon('checkCircle').replace('<svg', '<svg style="width:1.3rem;height:1.3rem"')}</td></tr>
+      <tr><td>SparBank Mobile</td><td>AppTools Ltd.</td><td>500+</td><td style="color:var(--red)">${icon('warn').replace('<svg', '<svg style="width:1.3rem;height:1.3rem"')}</td></tr>
+      <tr><td>Sparbank Musterstadt Pro</td><td>Banking Helper</td><td>1.000+</td><td style="color:var(--red)">${icon('warn').replace('<svg', '<svg style="width:1.3rem;height:1.3rem"')}</td></tr></tbody></table>
+    <p class="viz-cap">Beispiel: Nur die erste App kommt wirklich von der Bank.</p>`,
+  updates: () => `<div class="flow"><span class="box">App-Laden</span><span class="arr">→</span><span class="box">Profilbild oben rechts</span><span class="arr">→</span><span class="box">Apps und Gerät verwalten</span><span class="arr">→</span><span class="box">Alle aktualisieren</span></div>`,
+  perms: () => `<table class="mini-table"><thead><tr><th>App</th><th>Passt</th><th>Passt nicht</th></tr></thead><tbody>
+      <tr><td>Navi</td><td>Standort</td><td>Kontakte</td></tr>
+      <tr><td>Taschenlampe</td><td>Kamera (für den Blitz)</td><td>Kontakte, Standort</td></tr>
+      <tr><td>Chat</td><td>Kontakte, Mikrofon, Kamera</td><td>–</td></tr>
+      <tr><td>Spiel</td><td>–</td><td>Mikrofon, Kontakte, Standort</td></tr></tbody></table>`,
+  adtrap: () => `<div style="position:relative;max-width:16rem;margin:0 auto;border-radius:1rem;background:linear-gradient(160deg,#0f7b5f,#13a36e);color:#fff;text-align:center;padding:1.4rem 1rem 1rem">
+      <span style="position:absolute;top:.3rem;right:.4rem;border:3px solid var(--accent);border-radius:50%;width:1.9rem;height:1.9rem;display:grid;place-items:center;background:rgb(255 255 255 / .15)">${icon('close').replace('<svg', '<svg style="width:.8rem;height:.8rem"')}</span>
+      <b>Mega-Gewinn!</b><div style="margin:.6rem auto 0;background:#fff;color:#0f7b5f;border-radius:99px;padding:.4rem 1rem;font-weight:700;width:max-content;text-decoration:line-through">INSTALLIEREN</div></div>
+    <p class="viz-cap">Richtig: das kleine X in der Ecke (umkreist). Falsch: der große Knopf.</p>`,
+  pwmeter: () => `<table class="mini-table"><tbody>
+      ${[['Erika1958', 'Schwach', 'var(--red)', 25, 'Name + Geburtsjahr'], ['Passwort123!', 'Schwach', 'var(--red)', 25, 'steht in jeder Liste'], ['Qx7!kP', 'Mittel', 'var(--amber)', 55, 'kurz und schwer zu merken'], ['Gartenzwerg trinkt 7 Kakao am Meer', 'Stark', 'var(--green)', 100, 'lang, verrückt, gut zu merken']]
+        .map(([pw, l, c, w, why]) => `<tr><td style="font-family:ui-monospace,monospace;word-break:break-all">${pw}</td><td style="min-width:6rem"><span style="display:block;height:.45rem;border-radius:99px;background:var(--surface-2)"><span style="display:block;height:100%;width:${w}%;background:${c};border-radius:99px"></span></span><b style="color:${c};font-size:.85rem">${l}</b><br><span class="note">${why}</span></td></tr>`).join('')}</tbody></table>`,
+  keys: () => `<div class="flow"><span class="box">Passwort bei Portal gestohlen</span><span class="arr">→</span><span class="box">automatisch ausprobiert bei E-Mail, Bank, Shops</span></div>
+    <p class="viz-cap">Ein eigenes Passwort pro Konto – wie ein eigener Schlüssel für jede Tür.</p>`,
+  codes: () => `<div class="msg-mock" style="max-width:20rem;margin:0 auto"><div class="from">SMS von „Chat“</div><p style="margin:.3rem 0 0">Dein Chat-Code: <b>482-913</b>. Gib ihn nicht weiter.</p></div>
+    <p class="viz-cap">Wer nach diesem Code fragt, will dein Konto übernehmen – egal wie freundlich.</p>`,
+  lockchat: () => `<div class="flow"><span class="box">${icon('lock').replace('<svg', '<svg style="width:1rem;height:1rem;vertical-align:-2px"')} Bildschirmsperre: 6-stellige PIN</span><span class="arr">+</span><span class="box">${icon('shield').replace('<svg', '<svg style="width:1rem;height:1rem;vertical-align:-2px"')} Chat: Verifizierung in zwei Schritten</span></div>`,
   hook: () => `<div class="flow"><span class="box">Köder: Mail, SMS, Chat, Anruf</span><span class="arr">→</span><span class="box" style="border-color:var(--red)">Ziel: Daten, Geld oder dein Handy</span></div>`,
   warnsigns: () => `<ol class="warn-signs">${['Eile oder Druck', 'Angst (Sperre, Strafe) oder ein tolles Versprechen (Gewinn)', 'Ein Link oder ein Anhang', 'Bitte um Daten, Codes, Geld oder eine App', 'Unbekannter oder merkwürdiger Absender']
       .map((t, i) => `<li><span class="tri-num">${icon('warnFilled')}<b>${i + 1}</b></span><span>${esc(t)}</span></li>`).join('')}</ol>`,

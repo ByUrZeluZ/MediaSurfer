@@ -1,13 +1,15 @@
 // Übersicht aller 8 Stationen. Stationen ohne Inhalt (ready: false) folgen in Etappe 2.
 import m1 from './m1.js';
 import m2 from './m2.js';
+import m3 from './m3.js';
+import m4 from './m4.js';
 import m5 from './m5.js';
 
 export const MODULES = [
   { id: 'm1', n: 1, title: 'Handy bedienen', icon: 'phone', ready: true, data: m1 },
   { id: 'm2', n: 2, title: 'Symbole, Anzeigen und Alltags-Digitales', icon: 'gear', ready: true, data: m2 },
-  { id: 'm3', n: 3, title: 'Apps sicher nutzen', icon: 'store', ready: false },
-  { id: 'm4', n: 4, title: 'Passwörter und Konten', icon: 'lock', ready: false },
+  { id: 'm3', n: 3, title: 'Apps sicher nutzen', icon: 'store', ready: true, data: m3 },
+  { id: 'm4', n: 4, title: 'Passwörter und Konten', icon: 'lock', ready: true, data: m4 },
   { id: 'm5', n: 5, title: 'Phishing und Betrug', icon: 'warn', ready: true, data: m5 },
   { id: 'm6', n: 6, title: 'Einkaufen und Banking', icon: 'bank', ready: false },
   { id: 'm7', n: 7, title: 'Fake News und KI', icon: 'eye', ready: false },
