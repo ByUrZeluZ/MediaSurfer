@@ -4,7 +4,7 @@
 import { icon } from '../icons.js';
 import { esc } from '../dom.js';
 import { APPS, appTile, prepareWorld } from './apps.js';
-import { resetSecrets } from './pages.js';
+import { resetSecrets, PAGE_ACTIONS } from './pages.js';
 
 const LONG_MS = 500;
 const SWIPE_PX = 36;
@@ -456,13 +456,21 @@ export function createPhone(host, sc, hooks = {}) {
   P.applyHighlight = applyHighlight;
 
   // ---------- Bedienung ----------
+  function getAction(ns, name) {
+    const app = APPS[ns];
+    if (app && app.A && app.A[name]) return app.A[name];
+    if (ns === 'browser' && PAGE_ACTIONS[name]) return PAGE_ACTIONS[name];
+    return null;
+  }
+  P.getAction = getAction;
+
   function runAction(el) {
     const spec = el.dataset.do;
     if (!spec) return;
     const [ns, name] = spec.split('.');
     const arg = el.dataset.arg;
     if (ns === 'sys') SYS[name] && SYS[name](arg, el);
-    else if (APPS[ns] && APPS[ns].A && APPS[ns].A[name]) APPS[ns].A[name](P, arg, el);
+    else { const fn = getAction(ns, name); if (fn) fn(P, arg, el); }
   }
 
   function tap(el) {
@@ -480,7 +488,8 @@ export function createPhone(host, sc, hooks = {}) {
     if (el.dataset.lp) {
       const [ns, name] = el.dataset.lp.split('.');
       const arg = el.dataset.arg;
-      if (APPS[ns] && APPS[ns].A && APPS[ns].A[name]) APPS[ns].A[name](P, arg, el);
+      const fn = getAction(ns, name);
+      if (fn) fn(P, arg, el);
       if (el.dataset.t) P.emit('longpress', el.dataset.t);
       draw();
     } else {
@@ -571,7 +580,7 @@ export function createPhone(host, sc, hooks = {}) {
     if (e.key === 'Enter' && e.target.dataset.enter) {
       e.preventDefault();
       const [ns, name] = e.target.dataset.enter.split('.');
-      APPS[ns].A[name](P, e.target.dataset.arg, e.target);
+      getAction(ns, name)(P, e.target.dataset.arg, e.target);
       draw();
     }
   });
@@ -580,7 +589,7 @@ export function createPhone(host, sc, hooks = {}) {
     if (el.dataset && el.dataset.secret && e.type === 'input') {
       // Geheime Eingaben (Passwörter): nicht im Zustand, nicht im Protokoll
       const [ns, name] = el.dataset.secret.split('.');
-      APPS[ns].A[name](P, el.value, el);
+      getAction(ns, name)(P, el.value, el);
       P.emit('input', 'secret', '');
       draw();
       return;
@@ -592,12 +601,12 @@ export function createPhone(host, sc, hooks = {}) {
     P.emit('input', el.dataset.bind, el.type === 'password' ? '' : value);
     if (el.dataset.onchange) {
       const [ns, name] = el.dataset.onchange.split('.');
-      APPS[ns].A[name](P, el.dataset.arg, el);
+      getAction(ns, name)(P, el.dataset.arg, el);
     }
     let redraw = !!el.dataset.live && e.type === 'input';
     if (e.type === 'change' && el.dataset.oncommit) {
       const [ns, name] = el.dataset.oncommit.split('.');
-      APPS[ns].A[name](P, el.dataset.arg, el);
+      getAction(ns, name)(P, el.dataset.arg, el);
       redraw = true;
     }
     // Textfelder beim Verlassen nicht neu zeichnen (sonst geht Text im nächsten Feld verloren)

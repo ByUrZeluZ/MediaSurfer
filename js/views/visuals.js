@@ -126,6 +126,9 @@ const V = {
   golden: () => `<div class="flow"><span class="box">Nicht reagieren</span><span class="arr">→</span><span class="box">Auflegen oder schließen</span><span class="arr">→</span><span class="box">Selbst prüfen über bekannte Nummer</span><span class="arr">→</span><span class="box">Im Zweifel fragen</span></div>`,
 };
 
+/** Weitere Schaubilder aus Inhaltsdateien anmelden: registerVisuals({ id: () => 'html' }) */
+export function registerVisuals(obj) { Object.assign(V, obj); }
+
 export function visual(id) {
   return V[id] ? `<div class="learn-visual">${V[id]()}</div>` : '';
 }

@@ -22,6 +22,7 @@ export function mountScenario(host, sc, { onDone } = {}) {
   let hintText = '';
   let askFeedback = null;
   let lastTrap = null;
+  let multiSel = [];
   let phone;
 
   host.innerHTML = `
@@ -52,6 +53,12 @@ export function mountScenario(host, sc, { onDone } = {}) {
   function askHtml() {
     const g = nextGoal(run);
     if (!g || !g.ask || run.finished) return '';
+    if (g.ask.multi) {
+      return `<div class="sim-ask"><p class="q-text" style="font-size:1rem">${esc(g.ask.q)}</p>
+        <div class="opts">${g.ask.opts.map((o, i) => `<button class="opt" data-askmulti="${g.id}" data-i="${i}" aria-pressed="${multiSel.includes(i)}"><span class="mark" aria-hidden="true">${multiSel.includes(i) ? icon('check') : ''}</span><span>${esc(o)}</span></button>`).join('')}</div>
+        <button class="btn btn-primary" style="margin-top:.6rem" data-askcheck="${g.id}">Auswahl prüfen</button>
+        ${askFeedback ? `<div class="feedback bad" role="status">${icon('info')}<p>${esc(askFeedback)}</p></div>` : ''}</div>`;
+    }
     return `<div class="sim-ask"><p class="q-text" style="font-size:1rem">${esc(g.ask.q)}</p>
       <div class="opts">${g.ask.opts.map((o, i) => `<button class="opt" data-ask="${g.id}" data-i="${i}">${esc(o)}</button>`).join('')}</div>
       ${askFeedback ? `<div class="feedback bad" role="status">${icon('info')}<p>${esc(askFeedback)}</p></div>` : ''}</div>`;
@@ -178,6 +185,22 @@ export function mountScenario(host, sc, { onDone } = {}) {
       askFeedback = null;
       phone.reset();
       drawPanel();
+    }
+    if (b.dataset.askmulti) {
+      const i = Number(b.dataset.i);
+      multiSel = multiSel.includes(i) ? multiSel.filter((x) => x !== i) : [...multiSel, i];
+      askFeedback = null;
+      drawPanel();
+      return;
+    }
+    if (b.dataset.askcheck) {
+      const g = sc.goals.find((x) => x.id === b.dataset.askcheck);
+      const r = answerAsk(run, g.id, multiSel);
+      askFeedback = r.correct ? null : (g.ask.wrong || 'Schau nochmal genau hin.');
+      if (r.correct) multiSel = [];
+      drawPanel();
+      if (run.finished) finish();
+      return;
     }
     if (b.dataset.ask) {
       const g = sc.goals.find((x) => x.id === b.dataset.ask);

@@ -111,7 +111,9 @@ export function handle(run, ev, ps) {
 export function answerAsk(run, goalId, choice) {
   const g = run.sc.goals.find((x) => x.id === goalId);
   if (!g || !g.ask) return { correct: false };
-  const correct = choice === g.ask.a;
+  const correct = g.ask.multi
+    ? Array.isArray(choice) && choice.length >= (g.ask.min || 1) && choice.every((i) => g.ask.a.includes(i))
+    : choice === g.ask.a;
   if (correct) run.done.add(g.id);
   if (run.sc.goals.every((x) => run.done.has(x.id))) run.finished = true;
   return { correct, finished: run.finished };

@@ -67,3 +67,73 @@ PAGE_ACTIONS.ktRegister = (P) => {
   P.emit('submit', 'kt:register', { strength: st, reused: false });
 };
 export function resetSecrets() { pwBuffer = ''; }
+
+// ---------------- Online-Shops (Station 6) ----------------
+const euro = (n) => `${Number(n).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+function shopState(P, id) {
+  const s = (P.w.shop = P.w.shop || { imp: {}, co: {} });
+  return s;
+}
+
+PAGE_TYPES.shop = (P, pg) => {
+  const st = shopState(P, pg.shop);
+  const imp = st.imp[pg.shop];
+  return `<div class="web"><div class="site-head" style="background:${pg.color}">${icon('store')} ${esc(pg.brand)}</div>
+    ${pg.banner ? `<div style="background:#c8261b;color:#fff;font-weight:700;border-radius:.5rem;padding:.5rem .7rem;margin-bottom:.6rem;font-size:.85rem">${esc(pg.banner)}</div>` : ''}
+    <div style="height:7rem;border-radius:.6rem;background:linear-gradient(180deg,#1d2733,#3b4c60);display:grid;place-items:center;color:#9fb3c8;margin-bottom:.6rem">${icon('image').replace('<svg', '<svg style="width:2.5rem;height:2.5rem"')}</div>
+    <h3>${esc(pg.product)}</h3>
+    ${pg.oldPrice ? `<p style="margin:0;color:var(--p-muted);text-decoration:line-through">${euro(pg.oldPrice)}</p>` : ''}
+    <p style="font-size:1.6rem;font-weight:700;margin:.1rem 0 .4rem;color:${pg.oldPrice ? '#c8261b' : 'inherit'}">${euro(pg.price)}</p>
+    ${pg.stock ? `<p style="color:#c8261b;font-weight:700;font-size:.85rem">${esc(pg.stock)}</p>` : ''}
+    ${(pg.reviews || []).map((r) => `<p style="font-size:.8rem;margin:.2rem 0">★★★★★ „${esc(r)}“</p>`).join('')}
+    <p style="font-size:.82rem"><b>Zahlarten:</b> ${esc(pg.paysText)}</p>
+    <button class="pbtn" style="width:100%;margin:.4rem 0 1rem" data-t="shop:${pg.shop}:cart" data-do="browser.shopCart" data-arg="${esc(pg.cartUrl)}">In den Warenkorb</button>
+    <div style="border-top:1px solid var(--p-line);padding-top:.5rem;font-size:.78rem;color:var(--p-muted)">
+      <button class="mail-link" style="font-size:.8rem;min-height:2.75rem" data-t="shop:${pg.shop}:imp" data-do="browser.shopImp" data-arg="${pg.shop}">Impressum</button> · AGB · Datenschutz
+      ${imp ? `<div style="background:var(--p-bg2);border-radius:.5rem;padding:.6rem;margin-top:.3rem;color:var(--p-text)" role="region" aria-label="Impressum">${pg.impressum.map((l) => `${esc(l)}<br>`).join('')}</div>` : ''}
+    </div></div>`;
+};
+
+PAGE_TYPES.checkout = (P, pg) => {
+  const st = shopState(P, pg.shop);
+  const co = (st.co[pg.shop] = st.co[pg.shop] || { pay: pg.defaultPay, ...Object.fromEntries((pg.extras || []).map((x) => [x.id, x.checked])) });
+  if (co.done) {
+    return `<div class="web"><div class="site-head" style="background:${pg.color}">${icon('store')} ${esc(pg.brand)}</div>
+      <h3>Vielen Dank für deine Bestellung!</h3><p>Zahlart: ${esc((pg.pays.find((p) => p.id === co.pay) || {}).label || '')}</p>
+      <p style="font-size:.8rem;color:var(--p-muted)">Übung: Es wurde nichts bestellt.</p></div>`;
+  }
+  const monthly = (pg.extras || []).filter((x) => co[x.id]).reduce((a, x) => a + x.monthly, 0);
+  return `<div class="web"><div class="site-head" style="background:${pg.color}">${icon('store')} ${esc(pg.brand)} · Kasse</div>
+    <h3>Deine Bestellung</h3>
+    <p style="display:flex;justify-content:space-between"><span>${esc(pg.product)}</span><b>${euro(pg.price)}</b></p>
+    ${(pg.extras || []).map((x) => `<label class="wcheck"><input type="checkbox" id="pi-co-${x.id}" data-bind="shop.co.${pg.shop}.${x.id}" ${co[x.id] ? 'checked' : ''}> <span>${esc(x.label)} <b>(${euro(x.monthly)} pro Monat)</b></span></label>`).join('')}
+    <div class="wf"><span style="font-weight:700;font-size:.82rem">Zahlart</span><div class="slots">${pg.pays.map((p) => `<button class="slot" data-t="pay:${p.id}" data-do="browser.coPay" data-arg="${pg.shop}|${p.id}" aria-pressed="${co.pay === p.id}">${esc(p.label)}</button>`).join('')}</div></div>
+    <div style="border-top:2px solid var(--p-text);padding-top:.5rem;margin:.6rem 0">
+      <p style="display:flex;justify-content:space-between;margin:0"><span>Heute zu zahlen</span><b style="font-size:1.15rem">${euro(pg.price)}</b></p>
+      ${monthly ? `<p style="display:flex;justify-content:space-between;margin:.2rem 0 0;color:#c8261b"><span>Zusätzlich monatlich</span><b>${euro(monthly)}</b></p>` : ''}</div>
+    <button class="pbtn" style="width:100%" data-t="shop:${pg.shop}:order" data-do="browser.coOrder" data-arg="${pg.shop}">Zahlungspflichtig bestellen</button></div>`;
+};
+
+PAGE_ACTIONS.shopImp = (P, shop) => {
+  const st = shopState(P, shop);
+  st.imp[shop] = !st.imp[shop];
+};
+PAGE_ACTIONS.shopCart = (P, url) => { P.push('page', { url }); };
+PAGE_ACTIONS.coPay = (P, arg) => {
+  const [shop, pay] = arg.split('|');
+  shopState(P, shop).co[shop].pay = pay;
+};
+PAGE_ACTIONS.coOrder = (P, shop) => {
+  const pg = Object.values(P.w.pages || {}).find((x) => x.type === 'checkout' && x.shop === shop);
+  const co = shopState(P, shop).co[shop];
+  co.done = true;
+  const extras = Object.fromEntries((pg.extras || []).map((x) => [x.id, !!co[x.id]]));
+  P.emit('order', `shop:${shop}`, { pay: co.pay, ...extras });
+};
+
+// ---------------- Nachrichten, Suche, Formulare (Stationen 7 und 8) ----------------
+PAGE_TYPES.simplefake = (P, pg) => `<div class="web"><div class="site-head" style="background:${pg.color || '#555'}">${icon(pg.icon || 'globe')} ${esc(pg.brand)}</div>
+  <div class="fake-warn">Übungsseite: Die Felder sind gesperrt. Hier wird nichts gespeichert.</div>
+  <h3>${esc(pg.title)}</h3>${(pg.text || []).map((t) => `<p>${esc(t)}</p>`).join('')}
+  ${(pg.fields || []).map((l) => `<div class="wf"><label>${esc(l)}</label><input disabled placeholder="gesperrt (Übung)"></div>`).join('')}
+  <button class="pbtn" disabled style="width:100%">${esc(pg.button || 'Weiter')}</button></div>`;
