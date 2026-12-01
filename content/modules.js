@@ -5,6 +5,7 @@ import m3 from './m3.js';
 import m4 from './m4.js';
 import m5 from './m5.js';
 import m6 from './m6.js';
+import m8 from './m8.js';
 
 export const MODULES = [
   { id: 'm1', n: 1, title: 'Handy bedienen', icon: 'phone', ready: true, data: m1 },
@@ -14,7 +15,7 @@ export const MODULES = [
   { id: 'm5', n: 5, title: 'Phishing und Betrug', icon: 'warn', ready: true, data: m5 },
   { id: 'm6', n: 6, title: 'Einkaufen und Banking', icon: 'bank', ready: true, data: m6 },
   { id: 'm7', n: 7, title: 'Fake News und KI', icon: 'eye', ready: false },
-  { id: 'm8', n: 8, title: 'Notfallplan', icon: 'lifebuoy', ready: false },
+  { id: 'm8', n: 8, title: 'Notfallplan', icon: 'lifebuoy', ready: true, data: m8 },
 ];
 
 export const QUESTIONS = {};

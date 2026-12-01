@@ -1,10 +1,10 @@
 // Modul-Ansicht: Vorschau → Aufwärmen → Lernkarten/Szenarien → Transfer → Quiz → Wiederholung → Zusammenfassung.
 import { icon } from '../icons.js';
 import { esc, FICTION, announce } from '../dom.js';
-import { state, save } from '../store.js';
+import { state, save, canStore } from '../store.js';
 import { grade, pickWarmup } from '../leitner.js';
 import { MODULES, QUESTIONS, nextModule } from '../../content/modules.js';
-import { questionHtml, evaluate, moveSort } from './quiz.js';
+import { questionHtml, evaluate, moveSort, feedbackHtml } from './quiz.js';
 import { visual, handleVisualClick, handleVisualInput } from './visuals.js';
 import { mountScenario, starsHtml } from './scenario.js';
 
@@ -13,6 +13,8 @@ const KICK = {
   warm: ['refresh', 'Aufwärmen: Weißt du das noch?'],
   learn: ['book', 'Lernkarte'],
   scenario: ['target', 'Übung'],
+  sorttask: ['list', 'Übung: Sortieren'],
+  notfallkarte: ['lifebuoy', 'Übung: Notfallkarte'],
   transfer: ['list', 'Jetzt an deinem eigenen Handy'],
   q: ['quiz', 'Frage'],
   retry: ['refresh', 'Noch einmal: diese Frage'],
@@ -42,11 +44,13 @@ export function renderModule(root, mod) {
     wrong: [],          // falsch beantwortete Fragen (beim ersten Mal)
     retryAdded: false,
     scen: {},           // Szenario-ID → Sterne
+    tasks: {},          // Übungs-Schritte ohne Übungshandy (sorttask, notfallkarte): ID → Ergebnis
     firstTry: { right: 0, total: 0 },
   };
   if (saved) {
     run.answers = saved.answers || {};
     run.scen = saved.scen || {};
+    run.tasks = saved.tasks || {};
     run.firstTry = saved.firstTry || { right: 0, total: 0 };
     run.retryAdded = !!saved.retryAdded;
     run.wrong = (saved.wrong || []).map((id) => QUESTIONS[id] && QUESTIONS[id].q).filter(Boolean);
@@ -57,7 +61,7 @@ export function renderModule(root, mod) {
   function persist() {
     state.pos = state.pos && typeof state.pos === 'object' ? state.pos : {};
     if (seq[run.i].t === 'summary') delete state.pos[mod.id];
-    else state.pos[mod.id] = { i: run.i, warm: warmIds, answers: run.answers, wrong: run.wrong.map((q) => q.id), retryAdded: run.retryAdded, scen: run.scen, firstTry: run.firstTry };
+    else state.pos[mod.id] = { i: run.i, warm: warmIds, answers: run.answers, wrong: run.wrong.map((q) => q.id), retryAdded: run.retryAdded, scen: run.scen, tasks: run.tasks, firstTry: run.firstTry };
     save();
   }
   let scenarioHandle = null;
@@ -88,6 +92,8 @@ export function renderModule(root, mod) {
     if (step.t === 'q') return !!run.answers[idx];
     if (step.t === 'scenario') return run.scen[step.s.sc.id] !== undefined;
     if (step.t === 'transfer') return !!state.tries[`${mod.id}-transfer`];
+    if (step.t === 'sorttask') return !!run.tasks[step.s.id];
+    if (step.t === 'notfallkarte') return !!(run.tasks[step.s.id] && run.tasks[step.s.id].saved);
     return true;
   }
 
@@ -95,6 +101,8 @@ export function renderModule(root, mod) {
     if (step.t === 'q') return 'Wähle eine Antwort.';
     if (step.t === 'scenario') return 'Löse zuerst die Übung – oder überspringe sie.';
     if (step.t === 'transfer') return 'Tippe auf „Erledigt“ oder „Später“.';
+    if (step.t === 'sorttask') return 'Sortiere und tippe auf „Reihenfolge prüfen“.';
+    if (step.t === 'notfallkarte') return 'Speichere zuerst deine Notfallkarte.';
     return '';
   }
 
@@ -153,6 +161,14 @@ export function renderModule(root, mod) {
           <button class="btn ${st === 'later' ? 'btn-primary' : ''}" data-transfer="later" aria-pressed="${st === 'later'}">${icon('clock')} Später</button>
         </div>
         ${st ? `<div class="feedback ${st === 'done' ? 'ok' : 'info'}" role="status">${icon(st === 'done' ? 'checkCircle' : 'info')}<p>${st === 'done' ? 'Super! Genau so wird es zur Gewohnheit.' : 'In Ordnung. Du findest die Aufgabe später wieder in dieser Station.'}</p></div>` : ''}`;
+    } else if (step.t === 'sorttask') {
+      const s = step.s;
+      html = `${kicker('sorttask')}<h2>${esc(s.title)}</h2>
+        ${s.story ? `<p class="lead">${esc(s.story)}</p>` : ''}
+        ${s.hint ? `<p><button class="linkbtn" data-taskhint="1" aria-expanded="false">${icon('bulb').replace('<svg', '<svg style="width:1.2rem;height:1.2rem;vertical-align:-3px"')} Tipp anzeigen</button></p><p class="note" data-taskhint-text hidden>${esc(s.hint)}</p>` : ''}
+        <div class="qwrap">${sortTaskInner(step)}</div>`;
+    } else if (step.t === 'notfallkarte') {
+      html = notfallkarteHtml(step);
     } else if (step.t === 'summary') {
       html = summaryHtml();
     }
@@ -183,6 +199,110 @@ export function renderModule(root, mod) {
     window.scrollTo({ top: 0 });
   }
 
+  // ---------- Schritt-Typ „sorttask“: Sortier-Übung ohne Karteikarte ----------
+  function sortQ(s) {
+    return { id: s.id, kind: 'sort', q: s.task, items: s.items, start: s.start, check: s.check, why: s.why };
+  }
+
+  function sortTaskInner(step) {
+    const s = step.s;
+    const q = sortQ(s);
+    const res = run.tasks[s.id];
+    const open = !res || res.again;
+    if (!run.sorts[run.i]) run.sorts[run.i] = res && res.choice ? res.choice.slice() : (s.start || s.items.map((_, i) => i).reverse());
+    if (open) return questionHtml(q, undefined, run.sorts[run.i]);
+    const ans = { choice: res.choice, correct: res.correct };
+    let h = questionHtml(q, ans, res.choice);
+    const fb = feedbackHtml(q, ans);
+    if (h.endsWith(fb)) h = h.slice(0, -fb.length);
+    if (res.correct) {
+      return `${h}<div class="feedback ok" role="status">${icon('checkCircle')}<div><p><b>Gut gemacht:</b> ${esc(s.why)}</p></div></div>`;
+    }
+    const msg = s.feedback ? s.feedback(res.choice) : s.why;
+    return `${h}<div class="feedback bad" role="status">${icon('info')}<div><p><b>Gut, dass das hier passiert ist und nicht in echt:</b> ${esc(msg)}</p>
+      <p><button class="btn btn-primary" data-sortretry="1">${icon('refresh')} Nochmal sortieren</button></p>
+      <p class="note">Du kannst auch mit „Weiter“ weitergehen.</p></div></div>`;
+  }
+
+  function checkSortTask() {
+    const step = seq[run.i];
+    const s = step.s;
+    const order = run.sorts[run.i];
+    const res = evaluate(sortQ(s), { dataset: { sortcheck: '1' } }, order);
+    const prev = run.tasks[s.id];
+    run.tasks[s.id] = { choice: order.slice(), correct: res.correct, tries: (prev ? prev.tries : 0) + 1, solvedFirst: prev ? !!prev.solvedFirst : res.correct };
+    main.querySelector('.qwrap').innerHTML = sortTaskInner(step);
+    announce(res.correct ? 'Richtig sortiert.' : 'Noch nicht ganz. Die Erklärung steht unter der Liste.');
+    updateBar();
+    persist();
+    const fb = main.querySelector('.feedback');
+    if (fb) fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ---------- Schritt-Typ „notfallkarte“: Notfallkarte ausfüllen (nur lokal gespeichert) ----------
+  function notfallkarteHtml(step) {
+    const s = step.s;
+    const n = state.notfall;
+    const saved = run.tasks[s.id] && run.tasks[s.id].saved;
+    return `${kicker('notfallkarte')}<h2>${esc(s.title)}</h2>
+      ${s.story ? `<p class="lead">${esc(s.story)}</p>` : ''}
+      <p>${esc(s.task)}</p>
+      <p class="note">${icon('lock').replace('<svg', '<svg style="width:1rem;height:1rem;vertical-align:-2px"')} Wird nur auf diesem Gerät gespeichert, nicht im Internet${canStore() ? '' : ' (gerade nicht möglich – privater Modus: Die Karte gilt nur, bis du die Seite schließt)'}. Du findest sie danach auch auf der Seite „Notfall“.</p>
+      <form id="nfk-form" class="card" novalidate>
+        <div class="field"><label for="nfk-person">Vertrauensperson *</label><input id="nfk-person" name="person" autocomplete="off" value="${esc(n.person)}" aria-describedby="nfk-person-err"><span class="nfk-err" id="nfk-person-err" role="alert"></span></div>
+        <div class="field"><label for="nfk-tel">Telefon der Vertrauensperson</label><input id="nfk-tel" name="tel" type="tel" inputmode="tel" autocomplete="off" value="${esc(n.tel)}" aria-describedby="nfk-tel-err"><span class="nfk-err" id="nfk-tel-err" role="alert"></span></div>
+        <div class="field"><label for="nfk-bank">Telefon meiner Bank (hinten auf der Bankkarte)</label><input id="nfk-bank" name="bank" type="tel" inputmode="tel" autocomplete="off" value="${esc(n.bank)}" aria-describedby="nfk-bank-err"><span class="nfk-err" id="nfk-bank-err" role="alert"></span></div>
+        <div class="field"><label for="nfk-sperr">Sperr-Notruf (schon eingetragen)</label><input id="nfk-sperr" value="116 116" readonly aria-readonly="true" style="font-weight:700;background:var(--primary-soft)"></div>
+        <p class="note">Die Bank-Nummer hast du gerade nicht zur Hand? Kein Problem – du kannst sie später auf der Seite „Notfall“ nachtragen.</p>
+        <button class="btn btn-primary" type="submit">${icon('check')} ${saved ? 'Änderungen speichern' : 'Notfallkarte speichern'}</button>
+      </form>
+      <div id="nfk-card" aria-live="polite">${saved ? notfallPreview() : ''}</div>`;
+  }
+
+  function notfallPreview() {
+    const n = state.notfall;
+    const row = (label, val) => `<p style="margin:.3rem 0">${label}: ${val ? `<span class="emergency-num" style="font-size:1.2rem">${esc(val)}</span>` : '<span class="note">noch nicht eingetragen</span>'}</p>`;
+    return `<div class="okbox" style="margin-top:1rem;max-width:26rem;border-radius:1rem;box-shadow:0 2px 8px rgb(0 0 0 / .12)">
+      <h3 style="margin-top:0;display:flex;gap:.5rem;align-items:center">${icon('lifebuoy').replace('<svg', '<svg style="width:1.5rem;height:1.5rem;color:var(--red)"')} Meine Notfallkarte</h3>
+      <p style="margin:.3rem 0">Vertrauensperson: <b>${esc(n.person)}</b></p>
+      ${row('Telefon', n.tel)}
+      ${row('Meine Bank', n.bank)}
+      <p style="margin:.3rem 0">Sperr-Notruf: <span class="emergency-num" style="font-size:1.2rem">116 116</span></p>
+      <p style="margin:.3rem 0">Polizei (akuter Notfall): <span class="emergency-num" style="font-size:1.2rem">110</span></p></div>
+      <div class="feedback ok" role="status" style="margin-top:1rem">${icon('checkCircle')}<div><p><b>Gespeichert.</b> Deine Karte steht jetzt auch auf der Seite <a href="#notfall">Notfall</a>. Tipp: Mach dort einen Screenshot davon (Ein/Aus + Leiser).</p></div></div>`;
+  }
+
+  function saveNotfallkarte(form) {
+    const step = seq[run.i];
+    const f = new FormData(form);
+    const val = (k) => String(f.get(k) || '').trim();
+    const data = { person: val('person'), tel: val('tel'), bank: val('bank') };
+    const errs = {
+      person: data.person ? '' : 'Bitte trag eine Vertrauensperson ein, zum Beispiel Urs.',
+      tel: !data.tel || /^\+?[\d\s/()-]{3,}$/.test(data.tel) ? '' : 'Bitte nur Ziffern eintragen, zum Beispiel 0123 4567 101.',
+      bank: !data.bank || /^\+?[\d\s/()-]{3,}$/.test(data.bank) ? '' : 'Bitte nur Ziffern eintragen.',
+    };
+    let first = null;
+    for (const k of Object.keys(errs)) {
+      const inp = form.querySelector(`#nfk-${k}`);
+      const out = form.querySelector(`#nfk-${k}-err`);
+      inp.setAttribute('aria-invalid', String(!!errs[k]));
+      inp.closest('.field').classList.toggle('bad', !!errs[k]);
+      out.innerHTML = errs[k] ? `<span style="color:var(--red);font-weight:700">${icon('warn').replace('<svg', '<svg style="width:1rem;height:1rem;vertical-align:-2px"')} ${esc(errs[k])}</span>` : '';
+      if (errs[k] && !first) first = inp;
+    }
+    if (first) { first.focus(); return; }
+    state.notfall = data;
+    save();
+    run.tasks[step.s.id] = { saved: true };
+    main.querySelector('#nfk-card').innerHTML = notfallPreview();
+    form.querySelector('button[type="submit"]').innerHTML = `${icon('check')} Änderungen speichern`;
+    announce('Notfallkarte gespeichert.');
+    updateBar();
+    persist();
+    main.querySelector('#nfk-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
   function summaryHtml() {
     // Station abschließen
     state.done[mod.id] = true;
@@ -191,9 +311,17 @@ export function renderModule(root, mod) {
     for (const s of data.steps) {
       if (s.type === 'learn' && s.merke) merkes.push(s.merke);
       if (s.type === 'scenario' && s.sc.debrief && s.sc.debrief.merke) merkes.push(s.sc.debrief.merke);
+      if ((s.type === 'sorttask' || s.type === 'notfallkarte') && s.merke) merkes.push(s.merke);
     }
     const uniq = [...new Set(merkes)];
     const scens = data.steps.filter((s) => s.type === 'scenario');
+    const tasks = data.steps.filter((s) => s.type === 'sorttask' || s.type === 'notfallkarte');
+    const taskLine = (s) => {
+      const r = run.tasks[s.id];
+      if (s.type === 'notfallkarte') return r && r.saved ? 'gespeichert ✓' : 'noch offen – du kannst sie jederzeit auf der Seite „Notfall“ ausfüllen';
+      if (r && r.correct) return starsHtml(r.solvedFirst ? 3 : 2);
+      return 'angeschaut – du kannst jederzeit nochmal sortieren';
+    };
     const next = nextModule(mod.id);
     return `${kicker('summary')}
       <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
@@ -202,13 +330,13 @@ export function renderModule(root, mod) {
       </div>
       <div class="summary-stats">
         <div class="stat"><b>${run.firstTry.right} / ${run.firstTry.total}</b>Fragen beim ersten Mal richtig</div>
-        <div class="stat"><b>${scens.filter((s) => run.scen[s.sc.id] !== undefined && run.scen[s.sc.id] > 0).length} / ${scens.length}</b>Übungen gelöst</div>
+        <div class="stat"><b>${scens.filter((s) => run.scen[s.sc.id] !== undefined && run.scen[s.sc.id] > 0).length + tasks.filter((s) => run.tasks[s.id] && (run.tasks[s.id].correct || run.tasks[s.id].saved)).length} / ${scens.length + tasks.length}</b>Übungen gelöst</div>
         <div class="stat"><b>${state.tries[`${mod.id}-transfer`] === 'done' ? '✓' : 'später'}</b>Aufgabe am eigenen Handy</div>
       </div>
-      ${scens.length ? `<h3>Deine Übungen</h3><ul class="goals-list">${scens.map((s) => {
+      ${scens.length || tasks.length ? `<h3>Deine Übungen</h3><ul class="goals-list">${scens.map((s) => {
         const n = run.scen[s.sc.id];
         return `<li>${icon('target')}<span>${esc(s.sc.title)}: ${n ? starsHtml(n) : 'übersprungen – du kannst sie jederzeit nachholen'}</span></li>`;
-      }).join('')}</ul><p class="note">Sterne sind nur zur Freude: 3 Sterne = ohne Hilfe, 2 = mit Tipps, 1 = geschafft.</p>` : ''}
+      }).join('')}${tasks.map((s) => `<li>${icon('target')}<span>${esc(s.title)}: ${taskLine(s)}</span></li>`).join('')}</ul><p class="note">Sterne sind nur zur Freude: 3 Sterne = ohne Hilfe, 2 = mit Tipps, 1 = geschafft.</p>` : ''}
       <h3>Alle Merksätze dieser Station</h3>
       <ul class="merke-list">${uniq.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
       <p class="note">Die Fragen kommen in den nächsten Tagen im Karteikasten wieder. So bleibt alles im Kopf.</p>
@@ -280,13 +408,38 @@ export function renderModule(root, mod) {
       const pos = Number(sortBtn.dataset.pos);
       run.sorts[run.i] = moveSort(run.sorts[run.i], pos, sortBtn.dataset.sort);
       const step = seq[run.i];
-      main.querySelector('.qwrap').innerHTML = questionHtml(step.q, run.answers[run.i], run.sorts[run.i]);
+      main.querySelector('.qwrap').innerHTML = step.t === 'sorttask' ? sortTaskInner(step) : questionHtml(step.q, run.answers[run.i], run.sorts[run.i]);
       const again = main.querySelector(`[data-sort="${sortBtn.dataset.sort}"][data-pos="${sortBtn.dataset.sort === 'up' ? pos - 1 : pos + 1}"]`);
       if (again && !again.disabled) again.focus();
       return;
     }
+    if (seq[run.i].t === 'sorttask') {
+      const step = seq[run.i];
+      if (e.target.closest('[data-sortcheck]')) { checkSortTask(); return; }
+      if (e.target.closest('[data-sortretry]')) {
+        run.tasks[step.s.id].again = true;
+        main.querySelector('.qwrap').innerHTML = sortTaskInner(step);
+        const first = main.querySelector('.sort-list .btn:not([disabled])');
+        if (first) first.focus();
+        persist();
+        return;
+      }
+      const th = e.target.closest('[data-taskhint]');
+      if (th) {
+        const txt = main.querySelector('[data-taskhint-text]');
+        const open = th.getAttribute('aria-expanded') !== 'true';
+        th.setAttribute('aria-expanded', String(open));
+        txt.hidden = !open;
+        return;
+      }
+    }
     const opt = e.target.closest('[data-q]');
     if (opt) answer(opt);
+  });
+  root.addEventListener('submit', (e) => {
+    if (e.target.id !== 'nfk-form') return;
+    e.preventDefault();
+    saveNotfallkarte(e.target);
   });
   root.addEventListener('input', handleVisualInput);
 

@@ -50,7 +50,7 @@ function field(a, errs, key, label, inner) {
 }
 
 function input(a, key, extra = '') {
-  return `<input id="pi-anz-${key}" data-bind="anz.${key}" data-live="1" data-oncommit="browser.anzTouch" data-arg="${key}" autocomplete="off" ${extra} value="${esc(a[key] || '')}">`;
+  return `<input id="pi-anz-${key}" data-bind="anz.${key}" data-live="1" autocomplete="off" ${extra} value="${esc(a[key] || '')}">`;
 }
 
 PAGE_TYPES.anzeige = (P) => {
@@ -78,24 +78,17 @@ PAGE_TYPES.anzeige = (P) => {
     ${field(a, errs, 'num', '<label for="pi-anz-num">Telefonnummer des Täters *</label>', input(a, 'num', 'type="tel" inputmode="tel" placeholder="z. B. +44 …"'))}
     ${field(a, errs, 'amount', '<label for="pi-anz-amount">Schaden in Euro *</label>', input(a, 'amount', 'inputmode="decimal" placeholder="z. B. 250"'))}
     ${field(a, errs, 'what', '<label for="pi-anz-what">Was ist passiert? *</label>',
-    `<textarea id="pi-anz-what" data-bind="anz.what" data-live="1" data-oncommit="browser.anzTouch" data-arg="what" rows="3" style="border:1.5px solid #b7c0ca;border-radius:.5rem;padding:.4rem .6rem;font:inherit;font-size:.9rem;width:100%;min-height:4.5rem" placeholder="Ein, zwei Sätze reichen.">${esc(a.what || '')}</textarea>`)}
+    `<textarea id="pi-anz-what" data-bind="anz.what" data-live="1" rows="3" style="border:1.5px solid #b7c0ca;border-radius:.5rem;padding:.4rem .6rem;font:inherit;font-size:.9rem;width:100%;min-height:4.5rem" placeholder="Ein, zwei Sätze reichen.">${esc(a.what || '')}</textarea>`)}
     ${field(a, errs, 'att', '<span style="font-weight:700;font-size:.82rem">Beweise (Screenshot) *</span>', att
     ? `<div style="display:flex;align-items:center;gap:.5rem"><span class="pic-${esc(att.scene)}" style="display:block;width:2.6rem;height:2.6rem;border-radius:.3rem;flex:none" aria-hidden="true"></span>
         <span style="flex:1;font-size:.85rem">Angehängt: <b>${esc(att.title)}</b></span>
         <button class="tbtn" data-t="anz:attach" data-do="browser.anzAttach">Ändern</button></div>`
-    : `<button class="tbtn" style="justify-self:start" data-t="anz:attach" data-do="browser.anzAttach">${icon('clip')} Screenshot anhängen</button>`)}
+    : `<button class="tbtn" data-t="anz:attach" data-do="browser.anzAttach" style="justify-self:start;display:inline-flex;align-items:center;gap:.35rem">${icon('clip').replace('<svg', '<svg style="width:1.1rem;height:1.1rem;flex:none" aria-hidden="true"')} Screenshot anhängen</button>`)}
     <label class="wcheck"><input type="checkbox" id="pi-anz-ok" data-bind="anz.ok" ${a.ok ? 'checked' : ''}> <span>Ich habe alles nach bestem Wissen angegeben. *</span></label>
     ${a.wrong && a.wrong.length ? `<div class="fake-warn" role="alert">Das passt noch nicht zum Fall-Blatt: <b>${a.wrong.map((k) => esc(LABEL[k])).join(', ')}</b>. Vergleiche Feld für Feld.</div>` : ''}
-    <button class="pbtn" style="width:100%" ${open.length ? 'disabled aria-disabled="true"' : ''} data-t="anz:submit" data-do="browser.anzSubmit">Anzeige absenden (Übung)</button>
-    ${open.length ? `<p style="font-size:.78rem;color:var(--p-red);margin-top:.4rem">Der Knopf wird aktiv, wenn alle Pflichtfelder stimmen. Noch offen: ${open.map((k) => esc(LABEL[k])).join(', ')}</p>` : ''}
+    <button class="pbtn" style="width:100%" data-t="anz:submit" data-do="browser.anzSubmit">Anzeige absenden (Übung)</button>
+    ${a.tried && open.length ? `<p role="alert" style="font-size:.78rem;color:var(--p-red);margin-top:.4rem">${icon('warn').replace('<svg', '<svg style="width:.9rem;height:.9rem;vertical-align:-2px"')} Noch nicht abgeschickt. Bitte noch ausfüllen: ${open.map((k) => esc(LABEL[k])).join(', ')}</p>` : ''}
   </div>`;
-};
-
-PAGE_ACTIONS.anzTouch = (P, key) => {
-  const a = (P.w.anz = P.w.anz || {});
-  a.touched = a.touched || {};
-  if (String(a[key] || '').trim()) a.touched[key] = true;
-  a.wrong = null;
 };
 
 PAGE_ACTIONS.anzAttach = (P) => {
@@ -121,7 +114,15 @@ PAGE_ACTIONS.anzPick = (P, id) => {
 PAGE_ACTIONS.anzSubmit = (P) => {
   const a = (P.w.anz = P.w.anz || {});
   const errs = fieldErrors(a, P.w.gallery);
-  if (Object.values(errs).some(Boolean)) return;
+  const missing = Object.keys(errs).filter((k) => errs[k]);
+  if (missing.length) {
+    // Pflichtfelder: alle Fehlermeldungen zeigen (wie Station 2) – keine Falle, nur Hinweise am Feld
+    a.tried = true;
+    a.touched = Object.fromEntries(Object.keys(errs).map((k) => [k, true]));
+    a.wrong = null;
+    P.emit('submit', 'anz:form', { ok: false, missing, wrong: [] });
+    return;
+  }
   const att = (P.w.gallery || []).find((g) => g.id === a.att);
   const wrong = [];
   if (normDate(a.date) !== ANZ_FACTS.date) wrong.push('date');
@@ -131,5 +132,5 @@ PAGE_ACTIONS.anzSubmit = (P) => {
   if (!att || !att.shot) wrong.push('att');
   a.wrong = wrong;
   if (!wrong.length) a.sent = true;
-  P.emit('submit', 'anz:form', { ok: !wrong.length, wrong });
+  P.emit('submit', 'anz:form', { ok: !wrong.length, missing: [], wrong });
 };

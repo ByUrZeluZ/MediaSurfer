@@ -615,6 +615,19 @@ export function createPhone(host, sc, hooks = {}) {
   };
   screenEl.addEventListener('input', onField);
   screenEl.addEventListener('change', onField);
+  // Live-Felder werden beim Tippen neu gezeichnet und bekommen dann kein „change“ mehr.
+  // Darum „Feld verlassen“ zusätzlich über focusout auslösen (nach dem Fokuswechsel).
+  screenEl.addEventListener('focusout', (e) => {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.oncommit || !el.dataset.live) return;
+    const [ns, name] = el.dataset.oncommit.split('.');
+    setTimeout(() => {
+      // Wurde das Feld nur durch Neuzeichnen ersetzt, ist es nicht mehr im Dokument: nichts tun.
+      if (P.destroyed || !el.isConnected) return;
+      const fn = getAction(ns, name);
+      if (fn) { fn(P, el.dataset.arg, el); draw(); }
+    }, 0);
+  });
 
   altsEl.addEventListener('click', (e) => {
     const b = e.target.closest('button');
