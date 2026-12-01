@@ -25,14 +25,11 @@ jobs:
           node-version: 22
       - run: npm test
 
-  deploy:
+  build:
     # Nur „main“ wird veröffentlicht. Vorher einmalig: Settings → Pages → Source: „GitHub Actions“.
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
       - name: Nur die Dateien der App einpacken
@@ -43,5 +40,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
