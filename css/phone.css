@@ -230,7 +230,7 @@
 .p-sheet h4 { margin: 0.3rem 0 0.7rem; font-size: 0.95rem; }
 .share-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem 0.2rem; }
 .snack {
-  position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; z-index: 25; background: #2d3238; color: #fff;
+  position: absolute; left: 0.6rem; right: 0.6rem; bottom: 3.6rem; z-index: 25; background: #2d3238; color: #fff;
   border-radius: 0.6rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.4rem 0.3rem 0.9rem; font-size: 0.85rem;
 }
 .snack span { flex: 1; }

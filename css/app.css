@@ -12,8 +12,8 @@
   --primary-2: #5f7135;
   --primary-soft: #e1e5d3;
   --on-primary: #ffffff;
-  --accent: #7a1f3d;
-  --accent-soft: #f2e3e8;
+  --accent: #7b1e22;
+  --accent-soft: #f3e2df;
   --red: #b93a12;
   --red-soft: #fbe9e2;
   --green: #23784b;
@@ -25,7 +25,7 @@
   --lic-a: #dfe2d6;
   --lic-b: #f6f6f1;
   --lic-text: #2a2d22;
-  --stamp-ink: #7a1f3d;
+  --stamp-ink: #7b1e22;
   --band-a: #4a5a28;
   --band-b: #5f7135;
   --on-band: #ffffff;
@@ -52,9 +52,9 @@
     --primary-2: #8ea150;
     --primary-soft: #2b3320;
     --on-primary: #14160f;
-    --accent: #e09aae;
-    --accent-soft: #3a1f29;
-    --red: #ff8c66;
+    --accent: #d56a5f;
+    --accent-soft: #3a1c18;
+    --red: #ffa047;
     --red-soft: #3b2018;
     --green: #74cf97;
     --green-soft: #173523;
@@ -65,7 +65,7 @@
     --lic-a: #2c3123;
     --lic-b: #1f2219;
     --lic-text: #eceee4;
-    --stamp-ink: #e09aae;
+    --stamp-ink: #d56a5f;
     --band-a: #2c3618;
     --band-b: #3d4a22;
     --on-band: #ecede6;
@@ -84,9 +84,9 @@
   --primary-2: #8ea150;
   --primary-soft: #2b3320;
   --on-primary: #14160f;
-  --accent: #e09aae;
-  --accent-soft: #3a1f29;
-  --red: #ff8c66;
+  --accent: #d56a5f;
+  --accent-soft: #3a1c18;
+  --red: #ffa047;
   --red-soft: #3b2018;
   --green: #74cf97;
   --green-soft: #173523;
@@ -97,7 +97,7 @@
   --lic-a: #2c3123;
   --lic-b: #1f2219;
   --lic-text: #eceee4;
-  --stamp-ink: #e09aae;
+  --stamp-ink: #d56a5f;
   --band-a: #2c3618;
   --band-b: #3d4a22;
   --on-band: #ecede6;

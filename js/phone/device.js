@@ -3,7 +3,8 @@
 
 import { icon } from '../icons.js';
 import { esc } from '../dom.js';
-import { APPS, appTile } from './apps.js';
+import { APPS, appTile, prepareWorld } from './apps.js';
+import { resetSecrets } from './pages.js';
 
 const LONG_MS = 500;
 const SWIPE_PX = 36;
@@ -57,6 +58,7 @@ export function createPhone(host, sc, hooks = {}) {
     if (start.push) ps.push = clone(start.push);
     return ps;
   }
+  resetSecrets();
   P.ps = initState();
   Object.defineProperty(P, 'w', { get: () => P.ps.w });
   Object.defineProperty(P, 'scr', {
@@ -65,6 +67,7 @@ export function createPhone(host, sc, hooks = {}) {
       return st ? st[st.length - 1] : { view: 'main' };
     },
   });
+  prepareWorld(P);
 
   // ---------- Ereignisse ----------
   P.emit = (type, target, value) => {
@@ -574,10 +577,19 @@ export function createPhone(host, sc, hooks = {}) {
   });
   const onField = (e) => {
     const el = e.target;
+    if (el.dataset && el.dataset.secret && e.type === 'input') {
+      // Geheime Eingaben (Passwörter): nicht im Zustand, nicht im Protokoll
+      const [ns, name] = el.dataset.secret.split('.');
+      APPS[ns].A[name](P, el.value, el);
+      P.emit('input', 'secret', '');
+      draw();
+      return;
+    }
     if (!el.dataset || !el.dataset.bind) return;
     const value = el.type === 'checkbox' ? el.checked : el.value;
     setPath(P.w, el.dataset.bind, value);
-    P.emit('input', el.dataset.bind, value);
+    // PIN-Felder: Wert nicht ins Protokoll schreiben
+    P.emit('input', el.dataset.bind, el.type === 'password' ? '' : value);
     if (el.dataset.onchange) {
       const [ns, name] = el.dataset.onchange.split('.');
       APPS[ns].A[name](P, el.dataset.arg, el);
@@ -611,12 +623,15 @@ export function createPhone(host, sc, hooks = {}) {
   P.reset = () => {
     for (const t of P.timers) clearTimeout(t);
     P.timers.clear();
+    resetSecrets();
     P.ps = initState();
+    prepareWorld(P);
     if (sc.onStart) sc.onStart(P);
     draw();
   };
   P.destroy = () => {
     P.destroyed = true;
+    resetSecrets();
     for (const t of P.timers) clearTimeout(t);
   };
 
