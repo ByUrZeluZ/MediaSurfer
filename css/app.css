@@ -521,3 +521,5 @@ html, body { overscroll-behavior-y: none; }
 @media (max-width: 899px) { .bottombar.is-scenario .hint { display: none; } }
 
 main:focus { outline: none; }
+/* Lange Adressen in Fragen und Antworten umbrechen statt über den Rand zu ragen */
+.q-text, .opt, .feedback, .msg-mock, .bottombar .hint { overflow-wrap: anywhere; }

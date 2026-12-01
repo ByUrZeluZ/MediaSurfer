@@ -492,3 +492,6 @@
   .call-actions { padding: 0.4rem 0 0.6rem; }
   .call-opts .reply-opt { padding: 0.4rem 0.7rem; font-size: 0.82rem; }
 }
+/* Hinweisleiste blockiert keine Tasten darunter – nur ihr eigener Knopf ist antippbar */
+.snack { pointer-events: none; }
+.snack .tbtn { pointer-events: auto; }
