@@ -2,7 +2,8 @@
 import { state, save } from './store.js';
 import { renderHome } from './views/home.js';
 import { renderModule } from './views/module.js';
-import { renderReview, renderNotfall, renderSettings, renderPruefung } from './views/pages.js';
+import { renderReview, renderNotfall, renderSettings } from './views/pages.js';
+import { renderExam } from './views/exam.js';
 import { moduleById, stationStatus, prerequisite } from '../content/modules.js';
 import { icon } from './icons.js';
 import { esc } from './dom.js';
@@ -46,7 +47,7 @@ function route() {
     renderSettings(root);
     setTitle('Einstellungen');
   } else if (hash === 'pruefung') {
-    renderPruefung(root);
+    cleanup = renderExam(root);
     setTitle('Prüfung');
   } else {
     if (hash !== 'start') history.replaceState(null, '', '#start');

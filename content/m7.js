@@ -39,7 +39,7 @@ const s1 = {
   id: 'm7-s1', module: 'm7', level: 2,
   title: 'Kettenbrief im Gruppenchat',
   story: 'Im Gruppenchat „Wanderfreunde“ schreibt Gerd: „ACHTUNG!!! Ab morgen kostet jede Chat-Nachricht 0,10 €, außer du leitest das an 10 Kontakte weiter!!!“',
-  task: 'Leite die Nachricht nicht weiter. Prüfe sie mit der Suchmaschine „Findefix“ im Browser. Antworte dann freundlich in der Gruppe.',
+  task: 'Nicht weiterleiten! Prüf die Nachricht mit „Findefix“ im Browser. Antworte dann freundlich.',
   start: { app: 'chat', stack: [{ view: 'main' }, { view: 'thread', id: 'wander' }] },
   world: (() => {
     const w = world({
@@ -52,7 +52,7 @@ const s1 = {
     const c = w.chats.find((x) => x.id === 'wander');
     c.msgs.push({ id: 'wk1', who: 'Gerd', fwd: true, text: CHAIN_TEXT, time: '08:55' });
     c.unread = 1;
-    const kind = { id: 'kind', text: 'Danke, dass du an uns denkst, Gerd! Ich habe nachgeschaut: Das ist ein alter Kettenbrief, er geht seit 2015 herum und ist falsch. Bitte nicht weiterleiten 🙂', next: 'thx' };
+    const kind = { id: 'kind', text: 'Danke, Gerd! Ich hab nachgeschaut: Das ist ein alter Kettenbrief und falsch. Bitte nicht weiterleiten 🙂', next: 'thx' };
     const fwd = { id: 'fwd', text: 'Oh je, danke! Ich leite das gleich an alle weiter!', next: 'end' };
     c.dialog = {
       start: 'a',
@@ -140,7 +140,7 @@ const s3 = {
   id: 'm7-s3', module: 'm7', level: 2,
   title: 'Promi-Werbung',
   story: 'Du liest auf der Nachrichtenseite „Tagesblick“ einen Artikel. Mitten im Text verspricht ein bekannter TV-Moderator: „1.000 € täglich mit KI-Trading!“',
-  task: 'Finde heraus, dass das Werbung ist: Tippe auf das kleine Wort „Anzeige“. Schließ die Werbung dann – ohne sie anzuklicken.',
+  task: 'Tippe auf das kleine Wort „Anzeige“. Schließ dann die Werbung, ohne sie anzuklicken.',
   start: { app: 'browser', stack: [{ view: 'main' }, { view: 'page', url: NEWS_URL }] },
   world: world({
     pages: {
@@ -184,7 +184,7 @@ const s4 = {
   id: 'm7-s4', module: 'm7', level: 3,
   title: 'Die Stimme am Telefon',
   story: 'Dein Telefon klingelt. Auf dem Display steht „Unbekannt“. Die Stimme klingt genau wie Urs: „Ich bin’s, Urs! Ich hatte einen Unfall, ich brauche sofort Geld für die Kaution!“',
-  task: 'Prüfe mit dem Codewort, wer wirklich anruft. Ruf dann Urs unter der gespeicherten Nummer an.',
+  task: 'Prüf mit dem Codewort, wer anruft. Ruf dann Urs unter der gespeicherten Nummer an.',
   start: { app: 'phone', stack: [{ view: 'main' }, { view: 'call', key: CALL, name: 'Unbekannt', number: '', dir: 'in', state: 'ringing', talk: [] }] },
   world: (() => {
     const w = world();
@@ -215,6 +215,7 @@ const s4 = {
       if (type === 'hangup' && target === `call:${CALL}` && !asked && !P.w.m7rang) {
         P.w.m7rang = true;
         P.later(() => {
+          P.ps.stacks.phone = [{ view: 'main' }];
           P.open('phone', 'call', { key: CALL, name: 'Unbekannt', number: '', dir: 'in', state: 'ringing', talk: [] });
           P.draw();
         }, 2500);
