@@ -8,18 +8,22 @@ Interaktives Medientraining im Browser für Android-Einsteiger. Ein Lernpfad aus
 
 ## Stand
 
-| Station | Inhalt | Status |
-|---|---|---|
-| 1 Handy bedienen | 5 Lernkarten, 4 Übungen, Transfer, 4 Fragen | fertig |
-| 2 Symbole, Anzeigen, Alltags-Digitales | 6 Lernkarten, 7 Übungen (inkl. „Wo ist der Knopf?“), Transfer, 7 Fragen | fertig |
-| 3 Apps sicher nutzen | | Etappe 2 |
-| 4 Passwörter und Konten | | Etappe 2 |
-| 5 Phishing und Betrug | 5 Lernkarten, 6 Übungen, Transfer, 6 Fragen | fertig |
-| 6 Einkaufen und Banking | | Etappe 2 |
-| 7 Fake News und KI | | Etappe 2 |
-| 8 Notfallplan | | Etappe 2 |
+| Station | Übungen im Übungshandy |
+|---|---|
+| 1 Handy bedienen | 4 |
+| 2 Symbole, Anzeigen und Alltags-Digitales | 7 (inkl. „Wo ist der Knopf?“) |
+| 3 Apps sicher nutzen | 5 |
+| 4 Passwörter und Konten | 3 |
+| 5 Phishing und Betrug | 6 |
+| 6 Einkaufen und Banking | 7 |
+| 7 Fake News und KI | 4 |
+| 8 Notfallplan | 2 + Sortier-Übung + Notfallkarte |
 
-Notfall-Seite, Karteikasten (Leitner, 1/3/7/14/30 Tage) und Einstellungen sind fertig. Die Abschlussprüfung kommt mit Etappe 2.
+Dazu je Station Lernkarten mit Merksätzen, eine Aufgabe für das eigene Handy und ein Quiz,
+der Karteikasten (Leitner, 1/3/7/14/30 Tage), die Notfall-Seite und die Abschlussprüfung
+(19 gemischte Aufgaben, bestanden ab 16) mit Führerschein.
+
+Online: https://byurzeluz.github.io/MediaSurfer/ (veröffentlicht wird nur der Branch `main`).
 
 ## Lokal starten
 
