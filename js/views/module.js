@@ -2,6 +2,7 @@
 import { icon } from '../icons.js';
 import { esc, FICTION, announce } from '../dom.js';
 import { state, save, canStore } from '../store.js';
+import { sendQuietly } from '../sync.js';
 import { grade, pickWarmup } from '../leitner.js';
 import { MODULES, QUESTIONS, nextModule } from '../../content/modules.js';
 import { questionHtml, evaluate, moveSort, feedbackHtml } from './quiz.js';
@@ -306,6 +307,7 @@ export function renderModule(root, mod) {
   function summaryHtml() {
     // Station abschließen
     state.done[mod.id] = true;
+    sendQuietly();
     save();
     const merkes = [];
     for (const s of data.steps) {

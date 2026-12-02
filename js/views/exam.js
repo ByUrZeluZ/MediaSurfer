@@ -4,6 +4,7 @@
 import { icon } from '../icons.js';
 import { esc, FICTION, announce, shuffle, today } from '../dom.js';
 import { state, save } from '../store.js';
+import { sendQuietly } from '../sync.js';
 import { MODULES, QUESTIONS, SCENARIOS, moduleById } from '../../content/modules.js';
 import { EXAM_CASES } from '../../content/exam.js';
 import { questionHtml, evaluate } from './quiz.js';
@@ -273,6 +274,7 @@ export function renderExam(root) {
     const score = run.items.filter((_, i) => run.res[i] && run.res[i].correct).length;
     if (score >= PASS) {
       state.lic = { date: today() };
+      sendQuietly();
       save();
       showLicense({ score });
       return;

@@ -58,6 +58,7 @@ export function renderHome(root) {
               : `<p>${icon('lock').replace('<svg', '<svg style="width:1.1rem;height:1.1rem;vertical-align:-2px"')} Gesperrt, bis alle 8 Stationen geschafft sind.</p>`}
           </section>
           <a class="btn btn-danger btn-block btn-big" href="#notfall">${icon('lifebuoy')} Notfall: Was tun?</a>
+          <a class="btn btn-block" href="#fortschritt">${icon('star')} Mein Fortschritt</a>
           <a class="btn btn-block" href="#einstellungen">${icon('gear')} Einstellungen</a>
           <section class="card" aria-labelledby="how-h">
             <h2 id="how-h">So lernst du hier</h2>

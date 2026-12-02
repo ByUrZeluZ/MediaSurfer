@@ -14,6 +14,7 @@ export function defaults() {
     name: '',          // für den Führerschein
     notfall: { person: 'Urs', tel: '', bank: '' },
     lic: null,         // { date: "TT.MM.JJJJ" }
+    share: { on: false, name: '', group: '', last: null }, // freiwilliges Teilen mit einer Gruppe
     pos: {},           // Stand je Station { m1: { i, answers, … } } – zum Weitermachen nach Neuladen
   };
 }

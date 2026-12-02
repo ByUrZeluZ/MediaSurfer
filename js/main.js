@@ -4,6 +4,7 @@ import { renderHome } from './views/home.js';
 import { renderModule } from './views/module.js';
 import { renderReview, renderNotfall, renderSettings } from './views/pages.js';
 import { renderExam } from './views/exam.js';
+import { renderProgress, renderGroup } from './views/progress.js';
 import { moduleById, stationStatus, prerequisite } from '../content/modules.js';
 import { icon } from './icons.js';
 import { esc } from './dom.js';
@@ -46,6 +47,12 @@ function route() {
   } else if (hash === 'einstellungen') {
     renderSettings(root);
     setTitle('Einstellungen');
+  } else if (hash === 'fortschritt') {
+    renderProgress(root);
+    setTitle('Mein Fortschritt');
+  } else if (hash === 'gruppe') {
+    renderGroup(root);
+    setTitle('Unsere Fahrschule');
   } else if (hash === 'pruefung') {
     cleanup = renderExam(root);
     setTitle('Prüfung');

@@ -3,7 +3,8 @@
 Interaktives Medientraining im Browser für Android-Einsteiger. Ein Lernpfad aus 8 Stationen, ein **Übungshandy** mit erfundenen Apps und Websites, in dem echte Alltagssituationen gefahrlos geübt werden, und am Ende ein Führerschein.
 
 - Installierbare Web-App: in Chrome öffnen → ⋮ → „App installieren“. Läuft danach auch offline.
-- Kein Backend, keine Konten, kein Netzwerkverkehr außer Google Fonts. Der Fortschritt bleibt nur auf dem Gerät (`localStorage`, Schlüssel `handyfs.v1`).
+- Kein Backend, keine Konten, kein Netzwerkverkehr außer Google Fonts. Der Fortschritt bleibt auf dem Gerät (`localStorage`, Schlüssel `handyfs.v1`).
+- Ausnahme, nur wenn man es unter „Mein Fortschritt“ selbst einschaltet: Spitzname, Stationen, Sterne und Führerschein-Datum gehen an eine eigene Google-Tabelle (Gruppen-Rangliste). Einrichtung: `docs/fortschritt-teilen.md`.
 - Alle Firmen, Banken, Shops, Domains, Telefonnummern und Personen (außer „Urs“) sind erfunden.
 
 ## Stand
